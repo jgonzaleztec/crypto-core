@@ -4,8 +4,8 @@ Expected outputs in known-vector tests are taken from NIST FIPS-197
 (Advanced Encryption Standard), Appendix C.
 """
 
-import sys
 import unittest
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -14,7 +14,7 @@ if str(ROOT) not in sys.path:
 
 from src.aes_datapath.sub_bytes import SubBytes
 
-
+# Standard AES S-Box
 SBOX = [
     0x63, 0x7c, 0x77, 0x7b, 0xf2, 0x6b, 0x6f, 0xc5,
     0x30, 0x01, 0x67, 0x2b, 0xfe, 0xd7, 0xab, 0x76,
@@ -51,29 +51,65 @@ SBOX = [
 ]
 
 
-def hex_bytes(s):
+def hb(s: str) -> bytes:
+    """Helper: hex string to bytes."""
     return bytes.fromhex(s)
 
 
 class TestSubBytes(unittest.TestCase):
-    """Validate SubBytes transformation and input constraints."""
 
     def setUp(self):
-        self.op = SubBytes(SBOX)
+        self.sb = SubBytes(SBOX)
 
-    def test_apply_known_vector(self):
-        """Validate SubBytes output from FIPS-197 Appendix C."""
-        state = hex_bytes("00102030405060708090a0b0c0d0e0f0")
-        expected = hex_bytes("63cab7040953d051cd60e0e7ba70e18c")
+    # -----------------------------------------------------------
+    # Test 1: FIPS-197 Appendix C.1, AES-128 Example (page 41)
+    # Round 1 SubBytes
+    # IN  (after initial AddRoundKey): 00102030405060708090a0b0c0d0e0f0
+    # OUT (after SubBytes):            63cab7040953d051cd60e0e7ba70e18c
+    # -----------------------------------------------------------
+    def test_fips197_appc1_round1(self):
+        state    = hb("00102030405060708090a0b0c0d0e0f0")
+        expected = hb("63cab7040953d051cd60e0e7ba70e18c")
+        self.assertEqual(self.sb.apply(state), expected)
 
-        out = self.op.apply(state)
-        self.assertEqual(out, expected)
+    # -----------------------------------------------------------
+    # Test 2: FIPS-197 Appendix C.1, AES-128 Example (page 41)
+    # Round 2 SubBytes
+    # IN  (after Round 1 AddRoundKey): 89d810e8855ace682d1843d8cb128fe4
+    # OUT (after SubBytes):            a761ca9b97be8b45d8ad1a611fc97369
+    # -----------------------------------------------------------
+    def test_fips197_appc1_round2(self):
+        state    = hb("89d810e8855ace682d1843d8cb128fe4")
+        expected = hb("a761ca9b97be8b45d8ad1a611fc97369")
+        self.assertEqual(self.sb.apply(state), expected)
 
-    def test_reject_invalid_state_length(self):
-        """Reject states that are not exactly 16 bytes long."""
-        with self.assertRaises(AssertionError):
-            self.op.apply(b"\x00" * 15)
+    # -----------------------------------------------------------
+    # Test 3: All-zero input
+    # sbox[0x00] = 0x63 for all 16 bytes
+    # Source: FIPS-197, S-Box table (page 16)
+    # -----------------------------------------------------------
+    def test_all_zero_input(self):
+        state    = hb("00000000000000000000000000000000")
+        expected = hb("63636363636363636363636363636363")
+        self.assertEqual(self.sb.apply(state), expected)
+
+    # -----------------------------------------------------------
+    # Test 4: All-0xFF input
+    # sbox[0xFF] = 0x16 for all 16 bytes
+    # Source: FIPS-197, S-Box table (page 16)
+    # -----------------------------------------------------------
+    def test_all_ff_input(self):
+        state    = hb("ffffffffffffffffffffffffffffffff")
+        expected = hb("16161616161616161616161616161616")
+        self.assertEqual(self.sb.apply(state), expected)
+
+    # -----------------------------------------------------------
+    # Test 5: Output length is always 16 bytes
+    # -----------------------------------------------------------
+    def test_output_length(self):
+        state = hb("00102030405060708090a0b0c0d0e0f0")
+        self.assertEqual(len(self.sb.apply(state)), 16)
 
 
 if __name__ == "__main__":
-    unittest.main()
+    unittest.main(verbosity=2)

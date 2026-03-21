@@ -1,18 +1,124 @@
-# Python bytecode and cache directories
+# ============================================================
+# Quartus Prime — generated files to exclude from repo
+# ============================================================
+
+# ============================================================
+# Python
+# ============================================================
 __pycache__/
 *.py[cod]
-*$py.class
-
-# Python tooling caches
+*.pyo
 .pytest_cache/
-.mypy_cache/
-.ruff_cache/
 
-# Virtual environments
-.venv/
-venv/
-env/
+# ============================================================
+# Project database & incremental compilation
+# ============================================================
+db/
+incremental_db/
+*.qdb
+*.qarb
 
-# Coverage and test artifacts
-.coverage
-htmlcov/
+# ============================================================
+# Compilation output
+# ============================================================
+output_files/
+*.sof
+*.pof
+*.rbf
+*.ttf
+*.ekp
+*.rpd
+*.jdi
+*.jam
+*.jbc
+
+# ============================================================
+# Timing & fitting reports
+# ============================================================
+*.rpt
+*.smsg
+*.summary
+*.pin
+*.fit.smsg
+*.sta.rpt
+*.map.rpt
+*.asm.rpt
+*.tan.rpt
+*.twr
+
+# ============================================================
+# Simulation work libraries (ModelSim/QuestaSim)
+# ============================================================
+work/
+transcript
+*.vcd
+*.wlf
+*.vstf
+vsim.wlf
+
+# ============================================================
+# Qsys / Platform Designer generated files
+# ============================================================
+*.sopcinfo
+*.qsys.bak
+*_bb.v
+*_inst.v
+*_inst.vhd
+hps_isw_handoff/
+*.ipx
+
+# ============================================================
+# Quartus settings backups & locks
+# ============================================================
+*.qsf.bak
+*.qpf.bak
+*.qsf~
+*.qws
+*.qdo
+*.qmsg
+
+# ============================================================
+# Assignment and timing
+# ============================================================
+*.sdc.bak
+*.stp
+*.stp1
+
+# ============================================================
+# Chip planner / floorplan
+# ============================================================
+*.psf
+*.pof.cof
+*.cdf
+
+# ============================================================
+# Temporary & log files
+# ============================================================
+*.log
+*.tmp
+*.temp
+*.bak
+*.orig
+~*
+
+# ============================================================
+# ModelSim simulation folder (Quartus generated)
+# ============================================================
+simulation/
+modelsim.ini
+msim_transcript
+rtl_work/
+wlft*
+*.do.bak*
+
+# ============================================================
+# Source files that belong in the repo
+# ============================================================
+# *.sv       — SystemVerilog source
+# *.v        — Verilog source
+# *.vhd      — VHDL source
+# *.sdc      — timing constraints
+# *.qsf      — project settings (pin assignments, device)
+# *.qpf      — project file
+# *.py       — Python model & tests
+# *.md       — documentation
