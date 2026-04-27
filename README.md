@@ -11,7 +11,7 @@ Modern processors rely on software implementations for cryptographic operations,
 Five custom instructions were designed, integrated into the Rocket Core decoder and ALU, and validated through RTL simulation using Verilator. The approach is architectural — the instructions are integrated at the ISA and decoding level, with functional simulation models verifying correct execution.
 
 **Institution:** Instituto Tecnológico de Costa Rica  
-**Supervisor:** Jefferson Gonzalez Gomez, Ph.D.  
+**Supervisor:** Jeferson Gonzalez Gomez, Ph.D.  
 **Project period:** February – June 2026
 
 ---
