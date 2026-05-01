@@ -14,3 +14,21 @@ python -m unittest discover "AES-128_Accelerator/Python Model/Tests/datapath_tes
 Expected outputs in known-vector tests are taken from NIST FIPS-197 (Advanced Encryption Standard), Appendix C.
 
 Reference document: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197.pdf
+
+## Run Verilog simulations with Icarus Verilog
+
+From the repository root:
+
+```powershell
+./modules/aes_128/verilog/run_iverilog.ps1
+```
+
+Run one testbench only:
+
+```powershell
+./modules/aes_128/verilog/run_iverilog.ps1 -Testbench AddRoundKey_tb
+```
+
+Outputs and logs are written to:
+
+`modules/aes_128/verilog/simulation/iverilog`

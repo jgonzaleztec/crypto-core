@@ -112,6 +112,7 @@ msim_transcript
 rtl_work/
 wlft*
 *.do.bak*
+*.vcd
 
 # ============================================================
 # Source files that belong in the repo
