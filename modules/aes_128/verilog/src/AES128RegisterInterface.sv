@@ -1,3 +1,5 @@
+`timescale 1ns / 1ps
+
 /**
  * @module AES128RegisterInterface
  * @brief Top-level MMIO interface for AES-128 accelerator control
@@ -65,12 +67,12 @@ module AES128RegisterInterface #(
     logic [127:0] aes_ciphertext;
 
     // Compose 128-bit values from 4 x 32-bit registers
-    assign aes_plaintext = {data_in_reg[3], data_in_reg[2], data_in_reg[1], data_in_reg[0]};
-    assign aes_key       = {key_reg[3], key_reg[2], key_reg[1], key_reg[0]};
+    assign aes_plaintext = {data_in_reg[0], data_in_reg[1], data_in_reg[2], data_in_reg[3]};
+    assign aes_key       = {key_reg[0], key_reg[1], key_reg[2], key_reg[3]};
 
     // Decompose 128-bit ciphertext back to registers
     always_comb begin
-        {data_out_reg[3], data_out_reg[2], data_out_reg[1], data_out_reg[0]} = aes_ciphertext;
+        {data_out_reg[0], data_out_reg[1], data_out_reg[2], data_out_reg[3]} = aes_ciphertext;
     end
 
     // ============================================================

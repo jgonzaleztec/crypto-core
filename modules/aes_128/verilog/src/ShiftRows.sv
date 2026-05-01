@@ -1,3 +1,5 @@
+`timescale 1ns / 1ps
+
 module ShiftRows (
     input  logic        clk,
     input  logic        rst_n,
