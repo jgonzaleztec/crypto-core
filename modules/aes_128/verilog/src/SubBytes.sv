@@ -1,3 +1,5 @@
+`timescale 1ns / 1ps
+
 module SubBytes (
     input  logic        clk,
     input  logic        rst_n,
@@ -7,10 +9,8 @@ module SubBytes (
     output logic        valid_out
 );
 
-    // AES S-Box (fixed lookup table)
     logic [7:0] sbox [0:255];
 
-    // S-Box initialization (standard AES S-Box values)
     initial begin
         sbox[8'h00] = 8'h63; sbox[8'h01] = 8'h7c; sbox[8'h02] = 8'h77; sbox[8'h03] = 8'h7b;
         sbox[8'h04] = 8'hf2; sbox[8'h05] = 8'h6b; sbox[8'h06] = 8'h6f; sbox[8'h07] = 8'hc5;
@@ -48,19 +48,19 @@ module SubBytes (
         sbox[8'h84] = 8'h5f; sbox[8'h85] = 8'h97; sbox[8'h86] = 8'h44; sbox[8'h87] = 8'h17;
         sbox[8'h88] = 8'hc4; sbox[8'h89] = 8'ha7; sbox[8'h8a] = 8'h7e; sbox[8'h8b] = 8'h3d;
         sbox[8'h8c] = 8'h64; sbox[8'h8d] = 8'h5d; sbox[8'h8e] = 8'h19; sbox[8'h8f] = 8'h73;
-        sbox[8'h90] = 8'h60; sbox[8'h91] = 8'h81; sbox[8'h92] = 8'hc8; sbox[8'h93] = 8'h4f;
-        sbox[8'h94] = 8'hdc; sbox[8'h95] = 8'h22; sbox[8'h96] = 8'h2a; sbox[8'h97] = 8'h90;
-        sbox[8'h98] = 8'h88; sbox[8'h99] = 8'hee; sbox[8'h9a] = 8'hee; sbox[8'h9b] = 8'hb8;
-        sbox[8'h9c] = 8'h14; sbox[8'h9d] = 8'hde; sbox[8'h9e] = 8'h5e; sbox[8'h9f] = 8'h0b;
-        sbox[8'ha0] = 8'he0; sbox[8'ha1] = 8'hdb; sbox[8'ha2] = 8'h32; sbox[8'ha3] = 8'h3a;
-        sbox[8'ha4] = 8'h0a; sbox[8'ha5] = 8'h49; sbox[8'ha6] = 8'h06; sbox[8'ha7] = 8'h24;
-        sbox[8'ha8] = 8'h5c; sbox[8'ha9] = 8'hc2; sbox[8'haa] = 8'hac; sbox[8'hab] = 8'hac;
-        sbox[8'hac] = 8'h62; sbox[8'had] = 8'h91; sbox[8'hae] = 8'h95; sbox[8'haf] = 8'he4;
-        sbox[8'hb0] = 8'he7; sbox[8'hb1] = 8'h79; sbox[8'hb2] = 8'h37; sbox[8'hb3] = 8'h6d;  // b2=37 b3=6d
-        sbox[8'hb4] = 8'h8d; sbox[8'hb5] = 8'hd5; sbox[8'hb6] = 8'h4e; sbox[8'hb7] = 8'ha9;  // b4=8d b5=d5 b6=4e b7=a9
-        sbox[8'hb8] = 8'h6c; sbox[8'hb9] = 8'h56; sbox[8'hba] = 8'hf4; sbox[8'hbb] = 8'hea;  // b8=6c b9=56 ba=f4 bb=ea
-        sbox[8'hbc] = 8'h65; sbox[8'hbd] = 8'h7a; sbox[8'hbe] = 8'hae; sbox[8'hbf] = 8'h08;  // bc=65 bd=7a be=ae bf=08
-        sbox[8'hc0] = 8'hba; sbox[8'hc1] = 8'h78; sbox[8'hc2] = 8'h25; sbox[8'hc3] = 8'h2e;  // c0=ba c1=78
+        sbox[8'h90] = 8'h60; sbox[8'h91] = 8'h81; sbox[8'h92] = 8'h4f; sbox[8'h93] = 8'hdc;
+        sbox[8'h94] = 8'h22; sbox[8'h95] = 8'h2a; sbox[8'h96] = 8'h90; sbox[8'h97] = 8'h88;
+        sbox[8'h98] = 8'h46; sbox[8'h99] = 8'hee; sbox[8'h9a] = 8'hb8; sbox[8'h9b] = 8'h14;
+        sbox[8'h9c] = 8'hde; sbox[8'h9d] = 8'h5e; sbox[8'h9e] = 8'h0b; sbox[8'h9f] = 8'hdb;
+        sbox[8'ha0] = 8'he0; sbox[8'ha1] = 8'h32; sbox[8'ha2] = 8'h3a; sbox[8'ha3] = 8'h0a;
+        sbox[8'ha4] = 8'h49; sbox[8'ha5] = 8'h06; sbox[8'ha6] = 8'h24; sbox[8'ha7] = 8'h5c;
+        sbox[8'ha8] = 8'hc2; sbox[8'ha9] = 8'hd3; sbox[8'haa] = 8'hac; sbox[8'hab] = 8'h62;
+        sbox[8'hac] = 8'h91; sbox[8'had] = 8'h95; sbox[8'hae] = 8'he4; sbox[8'haf] = 8'h79;
+        sbox[8'hb0] = 8'he7; sbox[8'hb1] = 8'hc8; sbox[8'hb2] = 8'h37; sbox[8'hb3] = 8'h6d;
+        sbox[8'hb4] = 8'h8d; sbox[8'hb5] = 8'hd5; sbox[8'hb6] = 8'h4e; sbox[8'hb7] = 8'ha9;
+        sbox[8'hb8] = 8'h6c; sbox[8'hb9] = 8'h56; sbox[8'hba] = 8'hf4; sbox[8'hbb] = 8'hea;
+        sbox[8'hbc] = 8'h65; sbox[8'hbd] = 8'h7a; sbox[8'hbe] = 8'hae; sbox[8'hbf] = 8'h08;
+        sbox[8'hc0] = 8'hba; sbox[8'hc1] = 8'h78; sbox[8'hc2] = 8'h25; sbox[8'hc3] = 8'h2e;
         sbox[8'hc4] = 8'h1c; sbox[8'hc5] = 8'ha6; sbox[8'hc6] = 8'hb4; sbox[8'hc7] = 8'hc6;
         sbox[8'hc8] = 8'he8; sbox[8'hc9] = 8'hdd; sbox[8'hca] = 8'h74; sbox[8'hcb] = 8'h1f;
         sbox[8'hcc] = 8'h4b; sbox[8'hcd] = 8'hbd; sbox[8'hce] = 8'h8b; sbox[8'hcf] = 8'h8a;

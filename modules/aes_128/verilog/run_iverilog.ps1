@@ -71,7 +71,13 @@ foreach ($tb in $tbFiles) {
     }
 
     Write-Host "==> Running $tbName"
-    & vvp $outFile 2>&1 | Tee-Object -FilePath $logFile
+    Push-Location $outDir
+    try {
+        & vvp $outFile 2>&1 | Tee-Object -FilePath $logFile
+    }
+    finally {
+        Pop-Location
+    }
 
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Simulation failed for $tbName" -ForegroundColor Red
