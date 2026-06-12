@@ -1,0 +1,3 @@
+[submodule "modules/RISC-V-Processor"]
+	path = modules/RISC-V-Processor
+	url = https://github.com/ash-olakangal/RISC-V-Processor.git

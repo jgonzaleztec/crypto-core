@@ -1,0 +1,62 @@
+# Python cache / local environment
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# HDL simulation artifacts
+*.vcd
+*.wlf
+*.vvp
+transcript
+vsim.wlf
+simulation/
+work/
+rtl_work/
+modelsim.ini
+msim_transcript
+
+# Quartus / Intel FPGA build outputs
+**/db/
+**/incremental_db/
+**/output_files/
+*.sof
+*.pof
+*.rbf
+*.qdb
+*.qarb
+*.qsf.bak
+*.qpf.bak
+*.qsf~
+*.qws
+*.qdo
+*.qmsg
+*.fit.smsg
+*.sta.rpt
+*.map.rpt
+*.asm.rpt
+*.tan.rpt
+*.twr
+*.smsg
+*.summary
+*.pin
+
+# Temporary / backup files
+*.log
+*.tmp
+*.temp
+*.bak
+*.orig
+~*
+
+# Local generated helper files from simulation runs
+modules/generate_asm.py
+modules/memory_init.txt
+memory_init.txt
+modules/soc_wave.vcd
+modules/soc_sim.vvp
+modules/RISC-V-Processor/Processor/output_wave.vcd
+modules/RISC-V-Processor/Instruction Fetch Unit/output_wave.vcd
+modules/RISC-V-Processor/Register file/output_wave.vcd
+modules/RISC-V-Processor/Datapath/output_wave.vcd
+modules/RISC-V-Processor/ALU/output_wave.vcd
