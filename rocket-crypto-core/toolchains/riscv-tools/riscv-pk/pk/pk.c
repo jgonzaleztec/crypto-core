@@ -111,7 +111,6 @@ static void run_loaded_program(size_t argc, char** argv, uintptr_t kstack_top)
   size_t stack_bottom = __do_mmap(current.mmap_max - stack_size, stack_size, PROT_READ|PROT_WRITE|PROT_EXEC, MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED, 0, 0);
   kassert(stack_bottom != (uintptr_t)-1);
   current.stack_top = stack_bottom + stack_size;
-  printk("[pk_custom] Stack configurado en: 0x%lx\n", current.stack_top);
 
   if (zicfiss_enabled) {
     size_t shadow_stack_size = MAX(RISCV_PGSIZE, stack_size >> 5);
@@ -232,23 +231,14 @@ void rest_of_boot_loader_2(uintptr_t kstack_top)
   static long phdrs[128]; // avoid large stack allocation
   current.phdr = (uintptr_t)phdrs;
   current.phdr_size = sizeof(phdrs);
-  printk("[pk_custom] Cargando programa en memoria...\n");
   load_elf(args.argv[0], &current);
-  printk("[pk_custom] Programa cargado en 0x%lx\n", current.entry);
-  printk("[pk_custom] Segmentos: %d\n", current.phnum);
-  printk("[pk_custom] Ejecutando...\n");
 
   run_loaded_program(argc, args.argv, kstack_top);
 }
 
 void boot_loader(uintptr_t dtb)
 {
-  printk("\n[pk_custom] Crypto Core RISC-V\n");
-  printk("[pk_custom] Iniciando boot_loader...\n");
-  printk("[pk_custom] Inicializando memoria virtual...\n");
   uintptr_t kernel_stack_top = pk_vm_init();
-  printk("[pk_custom] Memoria virtual lista\n");
-  printk("[pk_custom] Memoria detectada: 0x%lx bytes en 0x%lx\n", mem_size, (uintptr_t)MEM_START);
 
   extern char trap_entry;
   write_csr(stvec, pa2kva(&trap_entry));
