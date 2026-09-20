@@ -9,6 +9,7 @@ import freechips.rocketchip.diplomacy._
 import freechips.rocketchip.regmapper.{RegField, RegWriteFn, RegReadFn}
 import freechips.rocketchip.tilelink._
 import freechips.rocketchip.amba.axi4._
+import freechips.rocketchip.resources.{SimpleDevice, Resource, ResourceBindings, ResourceAddress}
 
 // ── Parámetros ────────────────────────────────────────────────
 case class AES128Params(
@@ -228,9 +229,11 @@ class AES128TL(params: AES128Params, beatBytes: Int)(implicit p: Parameters)
 class AES128AXI4(params: AES128Params, beatBytes: Int)(implicit p: Parameters)
   extends ClockSinkDomain(ClockSinkParameters())(p) {
 
+  val device = new SimpleDevice("aes128", Seq("ucbbar,aes128"))
   val node = AXI4RegisterNode(
     AddressSet(params.address, 0x3F),
     beatBytes = beatBytes, concurrency = 1)
+  ResourceBinding { Resource(device, "reg").bind(ResourceAddress(params.address)) }
 
   override lazy val module = new AES128AXI4Impl
   class AES128AXI4Impl extends Impl {
