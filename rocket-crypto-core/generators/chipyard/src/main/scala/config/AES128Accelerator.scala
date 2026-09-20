@@ -8,6 +8,7 @@ import org.chipsalliance.cde.config.{Parameters, Field, Config}
 import freechips.rocketchip.diplomacy._
 import freechips.rocketchip.regmapper.{RegField}
 import freechips.rocketchip.tilelink._
+import freechips.rocketchip.amba.axi4._
 
 case class AES128Params(address: BigInt = 0x10040000)
 case object AES128Key extends Field[Option[AES128Params]](None)
@@ -33,13 +34,12 @@ class AES128RegisterInterface extends BlackBox with HasBlackBoxPath {
   addPath("/home/cers/Escritorio/chipyard/generators/chipyard/src/main/resources/vsrc/AddRoundKey.sv")
 }
 
-class AES128TL(params: AES128Params, beatBytes: Int)(implicit p: Parameters)
+class AES128AXI4(params: AES128Params, beatBytes: Int)(implicit p: Parameters)
   extends ClockSinkDomain(ClockSinkParameters())(p) {
 
-  val device = new SimpleDevice("aes128", Seq("ucbbar,aes128"))
-  val node = TLRegisterNode(
-    Seq(AddressSet(params.address, 0x3F)),
-    device, "reg/control", beatBytes = beatBytes, concurrency = 1)
+  val node = AXI4RegisterNode(
+    AddressSet(params.address, 0x3F),
+    beatBytes = beatBytes, concurrency = 1)
 
   override lazy val module = new AES128Impl
 
@@ -172,10 +172,13 @@ trait CanHavePeripheryAES128 { this: BaseSubsystem =>
   private val pbus = locateTLBusWrapper(PBUS)
   val aes128 = p(AES128Key) match {
     case Some(params) => {
-      val aes = LazyModule(new AES128TL(params, pbus.beatBytes)(p))
+      val aes = LazyModule(new AES128AXI4(params, pbus.beatBytes)(p))
       aes.clockNode := pbus.fixedClockNode
       pbus.coupleTo(portName) {
-        aes.node := TLFragmenter(pbus.beatBytes, pbus.blockBytes) := _
+        aes.node :=
+        AXI4Buffer() :=
+        TLToAXI4() :=
+        TLFragmenter(pbus.beatBytes, pbus.blockBytes, holdFirstDeny = true) := _
       }
       Some(aes)
     }
