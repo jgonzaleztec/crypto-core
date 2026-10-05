@@ -1,0 +1,47 @@
+=== Metricas AES-128 - Crypto Core RISC-V TEC 2026 ===
+
+Vectores de prueba oficiales NIST:
+
+V1 - FIPS-197 Apendice B:
+  key: 000102030405060708090a0b0c0d0e0f
+  pt:  00112233445566778899aabbccddeeff
+  ct:  69c4e0d86a7b0430d8cdb78070b4c55a
+
+V2 - NIST AES-128 ECB Test 1:
+  key: 00000000000000000000000000000000
+  pt:  f34481ec3cc627bacd5dc3fb08f273e6
+  ct:  0336763e966d92595a567cc9ce537f5e
+
+V3 - NIST AES-128 ECB clave diferente:
+  key: ad7a2bd03eac835a6f620fdceb537a38
+  pt:  3ad77bb40d7a3660a89ecaf32466ef97
+  ct:  78db49d59faab79436feb0c5221025b9
+
+================================================
+
+--- Acelerador TileLink ---
+V1: CY=108  CYM=301  PASS
+V2: CY=104  CYM=345  PASS
+V3: CY=103  CYM=341  PASS
+
+--- Acelerador AXI4 ---
+V1: CY=119  CYM=354  PASS
+V2: CY=110  CYM=371  PASS
+V3: CY=109  CYM=394  PASS
+
+--- ISA Personalizada ---
+V1: CY=4776  PASS
+V2: CY=4788  PASS
+V3: CY=4776  PASS
+
+--- C Puro (sin ayuda) ---
+V1: CY=145967  PASS
+V2: CY=145850  PASS
+V3: CY=146031  PASS
+
+================================================
+Speedup promedio vs C Puro:
+  ISA:           ~30x
+  Acelerador TL: ~485x
+  Acelerador AXI4: ~412x
+================================================

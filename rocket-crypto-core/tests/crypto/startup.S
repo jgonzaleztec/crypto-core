@@ -3,9 +3,12 @@
 _start:
     la sp, _stack_top
     call main
-    # a0 tiene el valor de retorno de main
-    # si a0 == 0 → PASS (tohost = 1)
-    # si a0 != 0 → FAIL (tohost = (a0 << 1) | 1)
+    # Delay para que el UART vacie el buffer
+    li t2, 20000000
+_delay:
+    addi t2, t2, -1
+    bnez t2, _delay
+    # Reportar resultado
     beqz a0, _pass
     slli a0, a0, 1
     ori  a0, a0, 1
