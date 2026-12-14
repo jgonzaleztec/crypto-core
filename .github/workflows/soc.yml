@@ -1,7 +1,11 @@
-# Full SoC check: install Chipyard, elaborate CryptoSoCConfig, build the Verilator
-# simulator, run a few firmware programs and compare results/cycles with fw/expected.txt.
-# ~1 h cold, less with the conda cache. Runs on every PR (to be usable as a required
-# check) but skips itself when the PR does not touch hardware, firmware or scripts.
+# Full SoC check, in two jobs:
+#   build: install Chipyard, elaborate CryptoSoCConfig, build the Verilator simulator
+#          and the CI firmware (fw/ci), and package them (scripts/pack-sim.sh).
+#          ~1 h cold, less with the conda cache.
+#   sim:   download the package and run the CI tests one by one
+#          (scripts/run-sim-tests.sh), with a PASS/FAIL summary. A few minutes.
+# Runs on every PR (so both jobs can be required checks) but skips the work when
+# the PR does not touch hardware, firmware or scripts.
 name: SoC
 
 on:
@@ -15,10 +19,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  soc:
-    name: Chipyard build + simulation
+  build:
+    name: Build SoC simulator
     runs-on: ubuntu-24.04
     timeout-minutes: 240
+    outputs:
+      run: ${{ steps.changes.outputs.run }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,11 +51,12 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
           df -h /
 
-      - name: Install Miniforge
+      - name: Install Miniforge and patchelf
         if: steps.changes.outputs.run == 'true'
         run: |
           curl -fsSL -o /tmp/Miniforge3.sh https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh
           bash /tmp/Miniforge3.sh -b -p "$HOME/miniforge3"
+          sudo apt-get update -q && sudo apt-get install -y -q patchelf
 
       - name: Chipyard submodule commit
         if: steps.changes.outputs.run == 'true'
@@ -71,26 +78,65 @@ jobs:
         if: steps.changes.outputs.run == 'true'
         run: JOBS=4 scripts/build-sim.sh
 
-      - name: Run firmware in simulation
+      - name: Build CI firmware
         if: steps.changes.outputs.run == 'true'
         run: |
-          JOBS=4 TIMEOUT=2700 scripts/run-tests.sh \
-            fw/tests/aes_accelerator_test.c fw/benchmarks/aes_isa_v1.c fw/benchmarks/aes_acelerador_v2.c || true
-          cat build/fw/summary.txt >> "$GITHUB_STEP_SUMMARY"
+          source scripts/lib.sh && load_conda && source chipyard/env.sh
+          make -C fw ci
 
-      - name: Compare with expected results
+      - name: Package simulator and firmware
         if: steps.changes.outputs.run == 'true'
-        run: scripts/check-results.sh
+        run: scripts/pack-sim.sh build/sim-pkg
 
-      - name: Upload logs
-        if: always() && steps.changes.outputs.run == 'true'
+      - name: Upload package
+        if: steps.changes.outputs.run == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: soc-logs
+          name: sim-pkg
+          path: build/sim-pkg
+          retention-days: 7
+
+      - name: Upload build logs
+        if: failure() && steps.changes.outputs.run == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-logs
           path: |
-            build/fw/*.log
-            build/fw/*.run
-            build/fw/summary.txt
             chipyard/sims/verilator/generated-src/*/*.chisel.log
             chipyard/sims/verilator/generated-src/*/*.dts
           if-no-files-found: ignore
+
+  sim:
+    name: Simulate firmware
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        if: needs.build.outputs.run == 'true'
+
+      - name: Download package
+        if: needs.build.outputs.run == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: sim-pkg
+          path: build/sim-pkg
+
+      - name: Run simulation tests
+        if: needs.build.outputs.run == 'true'
+        run: |
+          chmod +x build/sim-pkg/simulator-*
+          export SIM=$(ls "$PWD"/build/sim-pkg/simulator-*) FW_CI=$PWD/build/sim-pkg/fw-ci
+          scripts/run-sim-tests.sh
+
+      - name: Upload test logs
+        if: always() && needs.build.outputs.run == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: sim-logs
+          path: build/sim-tests
+          if-no-files-found: ignore
+
+      - name: Skipped
+        if: needs.build.outputs.run != 'true'
+        run: echo "No hardware/firmware changes: nothing to simulate." >> "$GITHUB_STEP_SUMMARY"

@@ -256,6 +256,35 @@ The simulator runs until `startup.S` writes to the `tohost` symbol. A value of `
 
 ---
 
+### CI tests (`fw/ci/`)
+
+The CI runs a separate set of small functional tests instead of the benchmarks above: they check that results are correct, not how many cycles they take. Each `fw/ci/<test>.c` has a `fw/ci/<test>.sh` next to it that runs it, and `scripts/run-sim-tests.sh` runs them one by one and prints a PASS/FAIL summary:
+
+```bash
+make -C fw ci                         # ELFs in build/fw/ci/
+scripts/run-sim-tests.sh              # all tests; logs in build/sim-tests/
+scripts/run-sim-tests.sh aes_isa      # just one (or fw/ci/aes_isa.sh)
+```
+
+| Test | What it checks |
+|---|---|
+| `aes_accel` | AXI4-Lite accelerator: done flag and ciphertext for three NIST vectors |
+| `aes_isa` | `xcry.aes_*` instructions: key expansion and ciphertext for the same three vectors |
+| `sha256` | Full SHA-256 with the `xcry.sha256*` instructions: digests of the FIPS 180-2 vectors (empty, `"abc"`, two-block message) |
+| `xcry_misc` | `xcry.crc32`, `xcry.clmul` and the six SHA-256 instructions, one by one, against software references |
+| `xcry_hazard` | The single-source `xcry.*` instructions when `rs1` was written several instructions earlier (operand latching in the pipeline) |
+| `uart_boot` | The bootloader receives a payload over the UART and runs it |
+
+These tests don't print anything. They check their own results with `CHECK(n, cond)` from `fw/ci/ci.h` and return the number of the failing check through `tohost`. The simulator prints `*** FAILED *** (exit code = n)` and the test script shows the matching `CHECK` line. They also leave markers in the scratchpad at `0x08000000` (status and last check), which you can inspect in the waveform. Without the UART and its drain delay (`startup.S` is built with `UART_DRAIN_ITERS=1`), each test takes seconds.
+
+`uart_boot` is the only test that loads code through the UART. `fw/ci/uart_boot.py` runs the simulator with `bootloader.elf`, waits for the bootloader's acks, and sends `uart_payload.bin`. The payload writes the bootloader's `tohost` itself; the Makefile takes its address from `bootloader.elf`. The simulated UART needs tens of thousands of cycles per byte, so this test takes several minutes.
+
+In GitHub Actions the simulator is built in one job and the tests run in another. `scripts/pack-sim.sh` packages the simulator, the libraries it loads from the conda environment (with its `RPATH` set to `$ORIGIN/lib`), and the CI firmware; `run-sim-tests.sh` takes them through `SIM` and `FW_CI`.
+
+Performance is not checked in CI. To measure cycles, run the benchmarks with `scripts/run-tests.sh` as described above.
+
+---
+
 ### Mode 2 — UART transfer (bootloader + `send_payload.py`)
 
 In this mode, the simulator starts running the **bootloader** (burned at `0x80000000`). The bootloader waits on UART for a payload binary, copies it to `0x80010000`, then jumps to it. The payload is sent from the host using `send_payload.py`.
