@@ -1,4 +1,4 @@
-# Expected simulation results, checked by scripts/check-results.sh against build/fw/resumen.txt.
+# Expected simulation results, checked by scripts/check-results.sh against build/fw/summary.txt.
 # Columns: test  tohost  uart  [cycles...]  (cycles must match exactly; values from fw/benchmarks/resultados.txt)
 aes_accelerator_test  PASS  PASS
 aes_isa_v1            PASS  PASS  CY:4776

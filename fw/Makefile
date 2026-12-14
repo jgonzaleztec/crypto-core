@@ -1,12 +1,13 @@
-# Compila todo el firmware. Requiere el toolchain: `source chipyard/env.sh`.
+# Builds all firmware. Needs the toolchain: `source chipyard/env.sh`
+# (or apt's gcc-riscv64-unknown-elf for the bare-metal targets).
 #
-#   make -C fw                 # todo, en build/fw/normal/
-#   make -C fw FAST=1          # espera de UART corta (simulación), en build/fw/fast/
+#   make -C fw                 # everything, into build/fw/normal/
+#   make -C fw FAST=1          # short UART drain (simulation), into build/fw/fast/
 #   make -C fw tests|benchmarks|bootloader|isa-pk
 #
-# Bare-metal (tests/, benchmarks/, bootloader/): startup.S + bootloader.ld en 0x80000000;
-# hello_payload usa payload.ld (0x80010000) para cargarse con el bootloader.
-# isa-pk/: programas con printf que corren sobre el proxy kernel (isa-pk/pk/pk_custom).
+# Bare-metal (tests/, benchmarks/, bootloader/): startup.S + bootloader.ld at 0x80000000;
+# hello_payload uses payload.ld (0x80010000) so the bootloader can load it.
+# isa-pk/: printf programs that run on the proxy kernel (isa-pk/pk/pk_custom).
 
 CROSS ?= riscv64-unknown-elf-
 CC    := $(CROSS)gcc
@@ -14,9 +15,9 @@ FAST  ?= 0
 O     ?= ../build/fw/$(if $(filter 1,$(FAST)),fast,normal)
 
 ARCH     := -march=rv64gc -mabi=lp64d
-# -mcmodel=medany es obligatorio: el código vive en 0x80000000, fuera del alcance de medlow.
-# Sin libc (-nostdlib): el firmware no la usa, y así compila también con el gcc de apt
-# (gcc-riscv64-unknown-elf), que no trae libc. Genera el mismo código que con -static -nostartfiles.
+# -mcmodel=medany is required: code lives at 0x80000000, out of reach of medlow.
+# No libc (-nostdlib): the firmware doesn't use it, so apt's gcc-riscv64-unknown-elf
+# (which ships no libc) works too. Same code as with -static -nostartfiles.
 BM_FLAGS := -O0 -static -nostdlib -mcmodel=medany $(ARCH) -Wl,--no-warn-rwx-segments
 BM_LIBS  := -lgcc
 ifeq ($(FAST),1)

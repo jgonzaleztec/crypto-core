@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Verifica el acelerador AES-128 sin Chipyard: modelo Python + testbenches Icarus Verilog.
-# Requiere python3 e iverilog. Sale con error si alguna prueba falla.
+# Verifies the AES-128 accelerator without Chipyard: Python model + Icarus Verilog testbenches.
+# Needs python3 and iverilog. Exits non-zero if any test fails.
 set -eo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -8,18 +8,18 @@ AES=$ROOT/hw/aes128
 OUT=$ROOT/build/iverilog
 mkdir -p "$OUT"
 
-echo "== Modelo Python"
+echo "== Python model"
 cd "$AES/model"
 python3 -m unittest discover -s tests/datapath_test
 python3 -m unittest discover -s tests/register_interface_test
 
-echo "== Testbenches RTL"
+echo "== RTL testbenches"
 cd "$AES"
 fail=0
 for tb in tb/*_tb.sv; do
     n=$(basename "$tb" .sv)
     if ! iverilog -g2012 -o "$OUT/$n.out" rtl/*.sv "$tb"; then
-        echo "$n: no compila"; fail=1; continue
+        echo "$n: does not compile"; fail=1; continue
     fi
     (cd "$OUT" && vvp "$n.out" > "$n.log" 2>&1) || true
     pass=$(grep -c PASS "$OUT/$n.log" || true)

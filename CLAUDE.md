@@ -16,7 +16,7 @@ A RISC-V SoC with cryptographic acceleration (Instituto Tecnológico de Costa Ri
 
 `scripts/show-changes.sh` prints what each fork changes vs upstream.
 
-**Language:** commit messages, PR titles/descriptions, and CI files are written in **English**, in conventional style (`feat(sim): ...`, `fix(aes): ...`). Older history is in Spanish. User-facing docs (README) stay in Spanish.
+**Language:** everything new is in **English**: docs, script comments and messages, commit messages, and PR titles/descriptions (conventional style: `feat(sim): ...`, `fix(aes): ...`). Older git history and the original firmware sources (`fw/`, comments and UART strings) are in Spanish; don't translate the benchmark sources, because they must stay unchanged.
 
 ## Commands
 
@@ -27,9 +27,9 @@ scripts/build-sim.sh              # Verilator sim for CryptoSoCConfig (JOBS=2, C
 source chipyard/env.sh            # toolchain (riscv64-unknown-elf-*) for interactive use
 make -C fw [FAST=1] [tests|benchmarks|bootloader|isa-pk]   # ELFs in build/fw/{normal,fast}/
 FAST=1 scripts/run-fw.sh fw/tests/aes_accelerator_test.c   # compile + run one program, log in build/fw/
-scripts/run-tests.sh [prog.c ...] # fw/tests/aes_*.c + fw/benchmarks/*.c in parallel; table in build/fw/resumen.txt
+scripts/run-tests.sh [prog.c ...] # fw/tests/aes_*.c + fw/benchmarks/*.c in parallel; table in build/fw/summary.txt
 scripts/check-rtl-sync.sh [--fix] # hw/aes128/rtl vs chipyard vsrc copy
-scripts/check-results.sh          # build/fw/resumen.txt vs fw/expected.txt (exact cycles)
+scripts/check-results.sh          # build/fw/summary.txt vs fw/expected.txt (exact cycles)
 ```
 
 ## CI (GitHub Actions)

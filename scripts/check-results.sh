@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Compares the summary produced by run-tests.sh with the expected results.
-# Usage: scripts/check-results.sh [expected=fw/expected.txt] [summary=build/fw/resumen.txt]
+# Usage: scripts/check-results.sh [expected=fw/expected.txt] [summary=build/fw/summary.txt]
 set -eo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 EXP=${1:-$ROOT/fw/expected.txt}
-SUM=${2:-$ROOT/build/fw/resumen.txt}
+SUM=${2:-$ROOT/build/fw/summary.txt}
 [ -f "$SUM" ] || { echo "ERROR: missing $SUM (run scripts/run-tests.sh first)" >&2; exit 2; }
 
 fail=0
