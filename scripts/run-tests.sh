@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Corre la batería de firmware en el simulador y resume PASS/FAIL y ciclos.
 # Uso: scripts/run-tests.sh [prog.c ...]   (variables: JOBS=4, FAST=1, TIMEOUT=1800)
-# Sin argumentos corre los 11 tests de rocket-crypto-core/tests/crypto.
+# Sin argumentos corre fw/tests/aes_*.c y fw/benchmarks/*.c (11 programas).
 # Requiere scripts/build-sim.sh. Salidas en build/fw/<test>.{elf,log}; resumen en build/fw/resumen.txt.
 #
 # Con FAST=1 (por defecto) startup.S espera 200k iteraciones en vez de 20M; cada test
@@ -12,14 +12,9 @@ set -eo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 JOBS=${JOBS:-4}
 export FAST=${FAST:-1} TIMEOUT=${TIMEOUT:-1800} ROOT
-T=rocket-crypto-core/tests/crypto
 OUT=$ROOT/build/fw
-TESTS=(
-  $T/aes_accelerator_test.c $T/aes_isa_test.c
-  $T/metricas/aes_acelerador_test.c $T/metricas/aes_acelerador_v2.c $T/metricas/aes_acelerador_v3.c
-  $T/metricas/aes_isa_v1.c $T/metricas/aes_isa_v2.c $T/metricas/aes_isa_v3.c
-  $T/metricas/aes_cpuro_v1.c $T/metricas/aes_cpuro_v2.c $T/metricas/aes_cpuro_v3.c
-)
+cd "$ROOT"
+TESTS=(fw/tests/aes_accelerator_test.c fw/tests/aes_isa_test.c fw/benchmarks/*.c)
 [ $# -gt 0 ] && TESTS=("$@")
 mkdir -p "$OUT"
 cd "$ROOT"

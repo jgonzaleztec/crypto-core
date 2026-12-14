@@ -4,13 +4,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-A RISC-V SoC with cryptographic acceleration (TEC thesis/TFG, I-2026). The code is spread across three repos, all on GitHub under `jgonzaleztec`:
+A RISC-V SoC with cryptographic acceleration (Instituto Tecnológico de Costa Rica). The code is spread across three repos on GitHub under `jgonzaleztec`:
 
-- **crypto-core** (this repo): the standalone AES-128 accelerator (`riscv-aes-mmio/modules/aes_128/`: SystemVerilog RTL, testbenches, Python reference model), bare-metal firmware and benchmarks (`rocket-crypto-core/tests/crypto/`), docs, and `scripts/`.
-- **chipyard/** (submodule, fork branch `crypto-core`): upstream Chipyard plus one project commit. It adds `CryptoSoCConfig`, `AES128Accelerator.scala` (TL/AXI4 wrappers around the SV BlackBox), the `CanHavePeripheryAES128` line in `DigitalTop.scala`, and the AES RTL copy in `generators/chipyard/src/main/resources/vsrc/`.
-- **chipyard/generators/rocket-chip** (nested submodule, fork branch `crypto`): upstream rocket-chip plus one commit adding 12 `xcry.*` instructions in `ALU.scala` and `IDecode.scala`.
+| Repo / path | Contents |
+|---|---|
+| `hw/aes128/` | AES-128 accelerator: `rtl/` (canonical SystemVerilog), `tb/` (iverilog testbenches), `model/` (Python reference + unittest) |
+| `fw/` | All firmware. `common/` (startup.S, linker scripts), `tests/`, `benchmarks/`, `bootloader/`, `isa-pk/` (printf tests on the proxy kernel, plus `pk/` with the patched `pk.c` and the `pk_custom` binary) |
+| `chipyard/` (submodule, fork branch `crypto-core`) | Upstream Chipyard + one commit: `CryptoSoCConfig`, `AES128Accelerator.scala` (TL/AXI4 wrappers around the SV BlackBox), `CanHavePeripheryAES128` in `DigitalTop.scala`, and a copy of the RTL in `generators/chipyard/src/main/resources/vsrc/` |
+| `chipyard/generators/rocket-chip` (nested submodule, fork branch `crypto`) | Upstream rocket-chip + one commit: 12 `xcry.*` instructions in `ALU.scala` and `IDecode.scala` |
+| `docs/` | `GUIDE.md` (install/usage/files), `ARCHITECTURE.md` (memory map, registers, FSM, ISA), `address_map.txt`, thesis PDF |
 
-Docs: `rocket-crypto-core/docs/README.md` (install/usage) and `rocket-crypto-core/docs/ARCHITECTURE.md` (memory map, register map, FSM, ISA). Commit messages use the conventional style, mostly in Spanish (`feat(oe2): ...`, `fix(aes): ...`).
+`scripts/show-changes.sh` prints what each fork changes vs upstream. Commit messages use the conventional style, mostly in Spanish (`feat(sim): ...`, `fix(aes): ...`).
 
 ## Commands
 
@@ -18,34 +22,35 @@ Docs: `rocket-crypto-core/docs/README.md` (install/usage) and `rocket-crypto-cor
 scripts/test-aes-standalone.sh    # Python model (35 tests) + 7 iverilog TBs; no Chipyard needed
 scripts/setup-chipyard.sh         # one-time Chipyard install (1-3 h); needs conda/Miniforge
 scripts/build-sim.sh              # Verilator sim for CryptoSoCConfig (JOBS=2, CONFIG=...)
-scripts/run-fw.sh <prog.c>        # compile with startup.S at 0x80000000, run, log to build/fw/ (FAST=1 recommended)
-scripts/run-tests.sh [prog.c ...] # all 11 firmware tests in parallel (FAST=1 default); table in build/fw/resumen.txt
-source chipyard/env.sh            # toolchain (riscv64-unknown-elf-*) in an interactive shell
+source chipyard/env.sh            # toolchain (riscv64-unknown-elf-*) for interactive use
+make -C fw [FAST=1] [tests|benchmarks|bootloader|isa-pk]   # ELFs in build/fw/{normal,fast}/
+FAST=1 scripts/run-fw.sh fw/tests/aes_accelerator_test.c   # compile + run one program, log in build/fw/
+scripts/run-tests.sh [prog.c ...] # fw/tests/aes_*.c + fw/benchmarks/*.c in parallel; table in build/fw/resumen.txt
+scripts/check-rtl-sync.sh [--fix] # hw/aes128/rtl vs chipyard vsrc copy
 ```
 
-The Python tests must run from `model/` with `discover -s tests/<subdir>`; `tests/` has no `__init__.py`. A good TB run has no `FAIL` lines. The FIPS-197 vector is `69c4e0d86a7b0430d8cdb78070b4c55a`.
+Run the Python tests from `hw/aes128/model` with `discover -s tests/<subdir>`; `tests/` has no `__init__.py`. A good TB run has no `FAIL` lines. The FIPS-197 vector is `69c4e0d86a7b0430d8cdb78070b4c55a`.
 
-A sim run exits 0 when firmware writes `tohost = 1`. `startup.S` spins `UART_DRAIN_ITERS` (default 20M) after `main` to drain the UART, which takes tens of minutes in Verilator (~1-2 k cycles/s on WSL). `FAST=1` builds with `-DUART_DRAIN_ITERS=200000`, and cycle counts are unaffected because they're measured before. `metricas/aes_acelerador_test.c` has its own 5M `delay()` and times out after printing PASS; that's expected.
+A sim run exits 0 when firmware writes `tohost = 1`. `startup.S` spins `UART_DRAIN_ITERS` (default 20M) after `main` to drain the UART, which takes tens of minutes in Verilator (~1-2 k cycles/s on WSL). `FAST=1` builds with `-DUART_DRAIN_ITERS=200000`, and cycle counts are unaffected because they're measured before. `fw/benchmarks/aes_acelerador_test.c` has its own 5M `delay()` and times out after printing PASS; that's expected.
 
-Reference results (verified): AXI4 accelerator CY/CYM V1 119/354, V2 110/371, V3 109/394, identical to `resultados.txt`. ISA ~4776, pure C ~146k, within 0.03% of the thesis numbers.
+Reference results (verified): AXI4 accelerator CY/CYM V1 119/354, V2 110/371, V3 109/394, identical to `fw/benchmarks/resultados.txt`. ISA ~4776, pure C ~146k, within 0.03% of the thesis. `fw/isa-pk/` builds but has not been run on this SoC yet.
 
-## Editing the hardware
+## Editing
 
-- A Chisel change in `chipyard/` or `chipyard/generators/rocket-chip` is a commit in that fork (on branch `crypto-core` or `crypto`, then push). After that, commit the updated submodule pointer here, and for rocket-chip also in chipyard.
-- **AES RTL lives in two places**: canonical `riscv-aes-mmio/modules/aes_128/verilog/src/` and `chipyard/generators/chipyard/src/main/resources/vsrc/`. They must stay byte-identical.
-- The FSM logic is duplicated in `AES128TL` and `AES128AXI4`, so keep both in sync. `WithAES128(useAXI4, useBlackBox)` selects the bus.
-- Device-tree binding uses `ResourceAddress(Seq(AddressSet(..)), ResourcePermissions(..))`. The one-argument `ResourceAddress(x)` takes an `Int` hart id, not an address.
+- **Hardware (Chisel):** a change in `chipyard/` or its rocket-chip is a commit in that fork (branch `crypto-core` / `crypto`, then push). Afterwards, update the submodule pointer here, and for rocket-chip also in chipyard.
+- **AES RTL:** edit `hw/aes128/rtl/`, then `scripts/check-rtl-sync.sh --fix` and commit the copy in the chipyard fork. The two copies must be byte-identical.
+- FSM logic is duplicated in `AES128TL` and `AES128AXI4`, so keep both in sync. `WithAES128(useAXI4, useBlackBox)` selects the bus.
+- Device-tree binding uses `ResourceAddress(Seq(AddressSet(..)), ResourcePermissions(..))`. The one-argument `ResourceAddress(x)` takes an `Int` hart id.
+- **Firmware:** new bare-metal programs go in `fw/tests/` (picked up by the Makefile automatically). Don't refactor `fw/benchmarks/` (v1/v2/v3 duplication, inline UART helpers): at `-O0`, code changes can shift the measured cycles that match the thesis.
 
 ## Gotchas
 
-- **Firmware needs `-mcmodel=medany`.** Code links at `0x80000000`; without it, the link fails with `relocation truncated to fit`.
+- **Firmware needs `-mcmodel=medany`** (code at `0x80000000`); otherwise the link fails with `relocation truncated to fit`.
 - **Endianness:** AES registers are big-endian (FIPS-197), so firmware must `bswap32` each word written to KEY/DATA.
 - AES at `0x10040000`: KEY0-3 `0x00-0x0C`, DATA0-3 `0x10-0x1C`, CTRL `0x20` (start on rising edge of bit 0), STATUS `0x24` (bit 1 = data_ready), OUT0-3 `0x28-0x34`. UART at `0x10020000`.
-- UART boot: `python3 send_payload.py payload.elf | <sim> ... bootloader.elf`. The script takes an ELF, objcopies it itself, and writes to stdout; the simulated UART reads stdin. Payloads link with `payload.ld` (`0x80010000`).
+- UART boot: `python3 fw/bootloader/send_payload.py payload.elf | <sim> ... bootloader.elf`. The script takes an ELF, objcopies it itself, and writes to stdout; the simulated UART reads stdin. Payloads link with `fw/common/payload.ld` (`0x80010000`).
 - **Chipyard install quirks** (handled by `setup-chipyard.sh`; don't call `build-setup.sh` directly): conda-lock needs Python 3.11; the glibc-mismatch lockfile regeneration is skipped; use minimal submodule init, because `--full` dies on gemmini's dead `ibm/rocc-software` submodule.
-- **Interrupted sim builds** can leave `chipyard/.classpath_cache/chipyard.jar` as an empty 22-byte zip ("Could not find chipyard.Generator"). `build-sim.sh` deletes it and builds firrtl with `-j1` first, to avoid a race between sbt assembly and the Generator.
-- Scripts find conda via `scripts/lib.sh` (`load_conda`), even when it isn't on PATH.
-- Peak RAM for the sim build is ~5.4 GB. Under WSL with less RAM, raise memory and swap in `.wslconfig`.
+- **Interrupted sim builds** can leave `chipyard/.classpath_cache/chipyard.jar` as an empty 22-byte zip ("Could not find chipyard.Generator"). `build-sim.sh` deletes it and builds firrtl with `-j1` first.
+- Scripts find conda via `scripts/lib.sh` (`load_conda`), even when it isn't on PATH. Peak RAM for the sim build is ~5.4 GB; under WSL, raise memory and swap in `.wslconfig`.
 - `chipyard/` shows `m generators/gemmini` (partially initialized, unused); ignore it.
-- Committed binaries: `tests/crypto/metricas/*` (ELFs without extension), `toolchains/.../pk_custom`, `docs/tfg_final.pdf`.
-- Branch `feature/riscv-aes-mmio` has an alternative SoC test (`soc_top.sv`, submodule `RISC-V-Processor`) and `image_aes_demo.py` that are not in `main`.
+- Legacy branches (`develop`, `feature/*`) use the old layout (`riscv-aes-mmio/`, `rocket-crypto-core/`).

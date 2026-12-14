@@ -8,7 +8,7 @@ From the root of `crypto-core`, `scripts/test-aes-standalone.sh` runs both the P
 Python model only:
 
 ```bash
-cd riscv-aes-mmio/modules/aes_128/model
+cd hw/aes128/model
 python3 -m unittest discover -s tests/datapath_test -v
 python3 -m unittest discover -s tests/register_interface_test -v
 ```
@@ -24,11 +24,11 @@ Reference document: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197.pdf
 On Linux/WSL, use `scripts/test-aes-standalone.sh` (see above), or one testbench by hand:
 
 ```bash
-cd riscv-aes-mmio/modules/aes_128/verilog
-iverilog -g2012 -o /tmp/tb.out src/*.sv tb/AES128Core_tb.sv && vvp /tmp/tb.out
+cd hw/aes128
+iverilog -g2012 -o /tmp/tb.out rtl/*.sv tb/AES128Core_tb.sv && vvp /tmp/tb.out
 ```
 
-On Windows (PowerShell), from `riscv-aes-mmio/modules/aes_128/verilog/`:
+On Windows (PowerShell), from `hw/aes128/`:
 
 ```powershell
 ./run_iverilog.ps1                         # all testbenches
@@ -39,4 +39,4 @@ Outputs and logs are written to `simulation/iverilog/`.
 
 ## Relation to the Chipyard SoC
 
-`verilog/src/` holds the canonical RTL. The SoC (`chipyard/` submodule) uses an identical copy in `chipyard/generators/chipyard/src/main/resources/vsrc/`; keep the two in sync.
+`rtl/` holds the canonical RTL. The SoC (`chipyard/` submodule) uses an identical copy in `chipyard/generators/chipyard/src/main/resources/vsrc/`; keep the two in sync (`scripts/check-rtl-sync.sh` checks it, `--fix` copies `rtl/` over).

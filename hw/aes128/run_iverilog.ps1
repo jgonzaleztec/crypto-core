@@ -18,7 +18,7 @@ Require-Command "iverilog"
 Require-Command "vvp"
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$srcDir = Join-Path $scriptDir "src"
+$srcDir = Join-Path $scriptDir "rtl"
 $tbDir = Join-Path $scriptDir "tb"
 $outDir = Join-Path $scriptDir $OutputDir
 
