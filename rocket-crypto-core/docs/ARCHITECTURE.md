@@ -155,7 +155,7 @@ pbus.coupleTo("aes128") {
 
 ### Hardware structure
 
-The accelerator is a SystemVerilog design instantiated as a Chisel `BlackBox`. Chisel uses `addPath` to include the `.sv` files in the generated simulation build:
+The accelerator is a SystemVerilog design instantiated as a Chisel `BlackBox`. Chisel uses `HasBlackBoxResource`/`addResource("/vsrc/...")` to include the `.sv` files from `resources/vsrc` in the generated simulation build:
 
 ```
 AES128RegisterInterface   ← top-level; handles MMIO and FSM

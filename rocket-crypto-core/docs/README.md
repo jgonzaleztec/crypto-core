@@ -15,69 +15,42 @@ A RISC-V SoC built on top of Chipyard's Rocket Core, extended with a hardware AE
 
 ## Installation
 
-This repository does **not** include Chipyard itself. The workflow is:
+Chipyard is included as a git submodule (`chipyard/`, branch `crypto-core` of
+[jgonzaleztec/chipyard](https://github.com/jgonzaleztec/chipyard)). That fork already contains every
+change this project needs, and its `generators/rocket-chip` submodule points to
+[jgonzaleztec/rocket-chip](https://github.com/jgonzaleztec/rocket-chip) (branch `crypto`, custom ISA). Nothing has to be copied by hand.
 
-1. Install Chipyard standalone.
-2. Copy the files from this repository into the matching paths inside your Chipyard installation.
-3. Build the simulator with the `CryptoSoCConfig` configuration.
+**Prerequisites:** Ubuntu 22.04/24.04 (or WSL2), `git`, `conda` ([Miniforge](https://github.com/conda-forge/miniforge)), ~40 GB of disk and ≥ 6 GB of RAM (plus swap; the peak observed while building the simulator is 5.4 GB).
 
-### Step 1 — Install Chipyard
-
-**Prerequisites:** Ubuntu 20.04 or later, `git`, `conda` (Miniconda or Anaconda).
-
-```bash
-git clone https://github.com/ucb-bar/chipyard.git
-cd chipyard
-./build-setup.sh riscv-tools
-source env.sh
-```
-
-`build-setup.sh` downloads and compiles the RISC-V toolchain, Verilator, and all Scala/SBT dependencies. This takes **1–3 hours** the first time.
-
-After setup, set the environment variables (add these to your `.bashrc` or run them in every new shell):
+### Step 1 — Clone and install Chipyard
 
 ```bash
-source /path/to/chipyard/env.sh
-export PATH=/path/to/chipyard/.conda-env/riscv-tools/bin:$PATH
-export RISCV=/path/to/chipyard/.conda-env/riscv-tools
+git clone https://github.com/jgonzaleztec/crypto-core.git
+cd crypto-core
+scripts/setup-chipyard.sh        # 1-3 h the first time
 ```
 
-### Step 2 — Copy this repository into Chipyard
+`setup-chipyard.sh` initializes the submodule and runs Chipyard's `build-setup.sh riscv-tools` (without FireSim/FireMarshal), with three workarounds needed on Ubuntu 24.04 and recent conda versions: `conda-lock` runs under Python 3.11, the official lockfile is used as is (no regeneration for glibc 2.39), and only the minimal set of Chipyard submodules is initialized (Gemmini's `ibm/rocc-software` submodule no longer exists). The script comments explain each one.
 
-The file paths in this repository mirror their exact location inside a Chipyard installation. Copy each subtree directly:
+Every new shell that uses the toolchain needs:
 
 ```bash
-# SoC configuration and AES peripheral (Chisel/Scala)
-cp -r generators/chipyard/src/ \
-      /path/to/chipyard/generators/chipyard/src/
-
-# Modified Rocket Core (custom ISA instructions from CE-1114)
-cp -r generators/rocket-chip/src/main/scala/rocket/ \
-      /path/to/chipyard/generators/rocket-chip/src/main/scala/
-
-# Generated Verilog (SystemVerilog sources for AES hardware)
-cp generated/*.sv \
-      /path/to/chipyard/generators/chipyard/src/main/resources/vsrc/
-
-# Test firmware
-cp -r tests/ /path/to/chipyard/tests/
+source chipyard/env.sh
 ```
 
-### Step 3 — Build the simulator
+### Step 2 — Build the simulator
 
 ```bash
-cd /path/to/chipyard/sims/verilator
-make CONFIG=CryptoSoCConfig
+scripts/build-sim.sh             # JOBS=2 by default; CONFIG=CryptoSoCConfig
 ```
 
-This compiles the SoC hardware description (Chisel → Verilog → C++ via Verilator) and links the cycle-accurate simulator binary. Expect **30 minutes to 2 hours** depending on the machine.
-
-The output binary will be at:
+This compiles the SoC hardware description (Chisel → FIRRTL → Verilog → C++ via Verilator) and links the cycle-accurate simulator. The binary ends up at:
 
 ```
-sims/verilator/simulator-chipyard.harness-CryptoSoCConfig
+chipyard/sims/verilator/simulator-chipyard.harness-CryptoSoCConfig
 ```
 
+The generated memory map and device tree are in `chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.CryptoSoCConfig/` (`*.chisel.log`, `*.dts`).
 ---
 
 ## Important files
@@ -86,12 +59,12 @@ sims/verilator/simulator-chipyard.harness-CryptoSoCConfig
 
 | File | Description |
 |---|---|
-| `generators/chipyard/src/main/scala/config/CryptoSoCConfig.scala` | Top-level SoC configuration class. Selects the Rocket Core variant, enables the AES peripheral via `WithAES128`, and sets the default MMIO port. |
-| `generators/chipyard/src/main/scala/config/AES128Accelerator.scala` | Full Chisel definition of the AES-128 peripheral. Contains the AXI4 wrapper (`AES128AXI4`), the TileLink wrapper (`AES128TL`), the `CanHavePeripheryAES128` trait for SoC integration, and the `WithAES128` config fragment. |
+| `chipyard/generators/chipyard/src/main/scala/config/CryptoSoCConfig.scala` | Top-level SoC configuration class. Selects the Rocket Core variant, enables the AES peripheral via `WithAES128`, and sets the default MMIO port. |
+| `chipyard/generators/chipyard/src/main/scala/config/AES128Accelerator.scala` | Full Chisel definition of the AES-128 peripheral. Contains the AXI4 wrapper (`AES128AXI4`), the TileLink wrapper (`AES128TL`), the `CanHavePeripheryAES128` trait for SoC integration, and the `WithAES128` config fragment. |
 
 ### Hardware sources (SystemVerilog)
 
-These files implement the AES-128 datapath in synthesizable RTL. They live in two places: `riscv-aes-mmio/modules/aes_128/verilog/src/` (the original design) and `generated/` (copies used by Chipyard via `addPath` in the BlackBox).
+These files implement the AES-128 datapath in synthesizable RTL. The canonical sources are in `riscv-aes-mmio/modules/aes_128/verilog/src/`. Chipyard uses an identical copy in `chipyard/generators/chipyard/src/main/resources/vsrc/`, which the BlackBox loads with `addResource`. When you change the RTL, update both.
 
 | File | Description |
 |---|---|
@@ -103,17 +76,15 @@ These files implement the AES-128 datapath in synthesizable RTL. They live in tw
 | `ShiftRows.sv` | Row permutation of the 4×4 state matrix. |
 | `MixColumns.sv` | GF(2⁸) column mixing. |
 | `AddRoundKey.sv` | XOR of state with the current round key. |
-| `TLInterconnectCoupler_pbus_to_aes128.sv` | Generated TileLink coupler that connects the peripheral bus to the AES node. |
 
 ### Modified Rocket Core (ISA extensions)
 
-These files were modified during CE-1114 (previous semester) to add 12 custom cryptographic instructions directly to the processor pipeline.
+These files were modified during CE-1114 (previous semester) to add 12 custom cryptographic instructions directly to the processor pipeline. They live in the `crypto` branch of the rocket-chip fork (`chipyard/generators/rocket-chip`); `git -C chipyard/generators/rocket-chip show crypto` shows the full diff against upstream.
 
 | File | Description |
 |---|---|
-| `generators/rocket-chip/src/main/scala/rocket/ALU.scala` | ALU extended with 12 new function codes (CRC32, CLMUL, SHA-256, AES). |
-| `generators/rocket-chip/src/main/scala/rocket/IDecode.scala` | Instruction decoder with 12 new decode table entries for the custom opcodes. |
-| `generators/rocket-chip/src/main/scala/rocket/CustomInstructions.scala` | Opcode definitions for the `CUSTOM0`–`CUSTOM3` instruction spaces. |
+| `.../rocket-chip/src/main/scala/rocket/ALU.scala` | ALU extended with 12 new function codes (CRC32, CLMUL, SHA-256, AES). |
+| `.../rocket-chip/src/main/scala/rocket/IDecode.scala` | Instruction decoder with 12 new decode table entries for the custom opcodes. |
 
 ### Firmware and tests
 
@@ -123,7 +94,7 @@ These files were modified during CE-1114 (previous semester) to add 12 custom cr
 | `tests/crypto/bootloader.c` | UART bootloader. Receives a binary payload over UART and jumps to it at `0x80010000`. See [How to run tests](#how-to-run-tests). |
 | `tests/crypto/bootloader.ld` | Linker script for the bootloader. Places code at `0x80000000` (boot address). |
 | `tests/crypto/payload.ld` | Linker script for UART-loaded payloads. Places code at `0x80010000`. |
-| `tests/crypto/send_payload.py` | Python script that transfers a compiled binary to the running simulator via UART. |
+| `tests/crypto/send_payload.py` | Takes a payload ELF, converts it to a raw binary with `objcopy`, and writes the bootloader protocol (sync, size, bytes) to stdout, to be piped into the simulator. |
 | `tests/crypto/aes_accelerator_test.c` | Full AES-128 accelerator test: loads key + plaintext, triggers encryption, reads ciphertext, compares against NIST FIPS-197 vectors. |
 | `tests/crypto/metricas/` | Performance benchmarks for four implementations (TileLink accelerator, AXI4 accelerator, custom ISA, pure C). Results in `metricas/resultados.txt`. |
 
@@ -142,7 +113,7 @@ Adding a new MMIO peripheral to this SoC follows the same pattern used by `AES12
 
 ### Step 1 — Write the Chisel wrapper
 
-Create a new file in `generators/chipyard/src/main/scala/config/`, e.g. `MyPeripheral.scala`:
+Create a new file in `chipyard/generators/chipyard/src/main/scala/config/`, e.g. `MyPeripheral.scala`:
 
 ```scala
 package chipyard
@@ -199,7 +170,7 @@ class WithMyPeriph extends Config((site, here, up) => {
 
 ### Step 2 — Add the trait to the SoC top
 
-In Chipyard, the SoC top-level class mixes in peripheral traits. Add yours to `generators/chipyard/src/main/scala/system/ChipTop.scala` (or the equivalent harness file):
+In Chipyard, the SoC top-level class mixes in peripheral traits. Add yours to `chipyard/generators/chipyard/src/main/scala/DigitalTop.scala`, next to `CanHavePeripheryAES128`:
 
 ```scala
 class DigitalTop(implicit p: Parameters)
@@ -224,10 +195,11 @@ class CryptoSoCConfig extends Config(
 ### Step 4 — Rebuild the simulator
 
 ```bash
-cd /path/to/chipyard/sims/verilator
-make clean CONFIG=CryptoSoCConfig
-make CONFIG=CryptoSoCConfig
+make -C chipyard/sims/verilator clean CONFIG=CryptoSoCConfig
+scripts/build-sim.sh
 ```
+
+Commit the change in the `chipyard` submodule (branch `crypto-core`) and then update the submodule pointer in this repository.
 
 ### Step 5 — Access the peripheral from firmware
 
@@ -255,32 +227,29 @@ In this mode, the test binary is loaded into simulated SRAM by Verilator at star
 
 This is the fastest mode for iterating on tests.
 
-**Compile the test** (links at `0x80000000` via `bootloader.ld`):
+The quickest way is `scripts/run-fw.sh`, which compiles the program together with `startup.S`, links it at `0x80000000` with `bootloader.ld`, and runs it:
 
 ```bash
-riscv64-unknown-elf-gcc \
-  -O0 -static -nostartfiles \
-  -march=rv64gc -mabi=lp64d \
-  -T tests/crypto/bootloader.ld \
-  -o tests/crypto/aes_test.elf \
-  tests/crypto/startup.S \
-  tests/crypto/aes_accelerator_test.c
+scripts/run-fw.sh rocket-crypto-core/tests/crypto/aes_accelerator_test.c
+# ELF and UART output in build/fw/aes_accelerator_test.{elf,log}
 ```
 
-**Run in the simulator:**
+Equivalent manual commands (after `source chipyard/env.sh`):
 
 ```bash
-cd /path/to/chipyard/sims/verilator
-./simulator-chipyard.harness-CryptoSoCConfig \
-  +permissive \
-  +max-cycles=100000000 \
-  +permissive-off \
-  /path/to/tests/crypto/aes_test.elf
+cd rocket-crypto-core/tests/crypto
+riscv64-unknown-elf-gcc -O0 -static -nostartfiles -mcmodel=medany \
+  -march=rv64gc -mabi=lp64d -T bootloader.ld \
+  -o aes_test.elf startup.S aes_accelerator_test.c
+../../../chipyard/sims/verilator/simulator-chipyard.harness-CryptoSoCConfig \
+  +permissive +max-cycles=200000000 +permissive-off aes_test.elf
 ```
 
-The simulator runs until `startup.S` writes to the `tohost` symbol. A value of `1` means pass; any other value encodes the failing test number.
+`-mcmodel=medany` is required: the code lives at `0x80000000`, out of reach of the default `medlow` model (the link fails with `relocation truncated to fit: R_RISCV_HI20`).
 
-**UART output** appears directly in the simulator's stdout. The `startup.S` entry point includes a busy-wait delay after `main` returns to ensure all UART bytes finish transmitting before `tohost` is written — without this delay, the simulator exits before the last bytes leave the TX FIFO.
+The simulator runs until `startup.S` writes to the `tohost` symbol. A value of `1` means pass (the simulator exits with code 0); any other value encodes the failing test number.
+
+**UART output** appears directly in the simulator's stdout. The `startup.S` entry point includes a busy-wait delay after `main` returns to ensure all UART bytes finish transmitting before `tohost` is written — without this delay, the simulator exits before the last bytes leave the TX FIFO. The delay is 20M loop iterations, so in Verilator every run takes several minutes even though the program prints its result almost immediately.
 
 ---
 
@@ -290,54 +259,24 @@ In this mode, the simulator starts running the **bootloader** (burned at `0x8000
 
 This mode tests the full boot flow, including UART communication, and allows you to send new payloads to a running simulator without restarting it.
 
-**Step 1 — Build the bootloader** (linked at `0x80000000`):
+**Step 1 — Build the bootloader** (linked at `0x80000000`) **and the payload** (linked at `0x80010000` with `payload.ld`):
 
 ```bash
-riscv64-unknown-elf-gcc \
-  -O0 -static -nostartfiles \
-  -march=rv64gc -mabi=lp64d \
-  -T tests/crypto/bootloader.ld \
-  -o tests/crypto/bootloader.elf \
-  tests/crypto/startup.S \
-  tests/crypto/bootloader.c
+source chipyard/env.sh
+cd rocket-crypto-core/tests/crypto
+CFLAGS="-O0 -static -nostartfiles -mcmodel=medany -march=rv64gc -mabi=lp64d"
+riscv64-unknown-elf-gcc $CFLAGS -T bootloader.ld -o bootloader.elf startup.S bootloader.c
+riscv64-unknown-elf-gcc $CFLAGS -T payload.ld    -o payload.elf    startup.S hello_payload.c
 ```
 
-**Step 2 — Build the payload** (linked at `0x80010000` via `payload.ld`):
+**Step 2 — Run the bootloader and pipe the payload into the UART:**
+
+The simulated UART reads from the simulator's stdin. `send_payload.py` takes the payload **ELF**, converts it to a raw binary with `objcopy` (into `/tmp/payload.bin`), waits 5 s for the bootloader to start, and writes the protocol to stdout:
 
 ```bash
-riscv64-unknown-elf-gcc \
-  -O0 -static -nostartfiles \
-  -march=rv64gc -mabi=lp64d \
-  -T tests/crypto/payload.ld \
-  -o tests/crypto/my_payload.elf \
-  tests/crypto/startup.S \
-  tests/crypto/aes_accelerator_test.c
-
-# Extract raw binary from ELF
-riscv64-unknown-elf-objcopy -O binary \
-  tests/crypto/my_payload.elf \
-  tests/crypto/my_payload.bin
-```
-
-**Step 3 — Start the simulator with the bootloader:**
-
-```bash
-cd /path/to/chipyard/sims/verilator
-./simulator-chipyard.harness-CryptoSoCConfig \
-  +permissive \
-  +max-cycles=500000000 \
-  +permissive-off \
-  /path/to/tests/crypto/bootloader.elf &
-```
-
-The simulator is now running the bootloader, which prints `1` on UART when ready and waits for the sync byte `0xAA`.
-
-**Step 4 — Send the payload:**
-
-```bash
-python3 tests/crypto/send_payload.py \
-  --binary tests/crypto/my_payload.bin \
-  --port /dev/pts/N    # UART device exposed by the simulator
+python3 send_payload.py payload.elf | \
+  ../../../chipyard/sims/verilator/simulator-chipyard.harness-CryptoSoCConfig \
+  +permissive +max-cycles=500000000 +permissive-off bootloader.elf
 ```
 
 `send_payload.py` sends sync byte `0xAA`, then the payload size as a 4-byte little-endian integer, then the raw binary. The bootloader ACKs each stage with a `1` byte over UART:
