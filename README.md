@@ -113,6 +113,10 @@ Every PR runs on GitHub Actions:
 
 The CI tests in `fw/ci/` are functional: AES ciphertexts from the accelerator and from the `xcry.aes_*` instructions, SHA-256 digests computed with `xcry.sha256*`, the remaining `xcry.*` instructions against software references, and a UART boot through the bootloader. Each test checks its own results and reports through `tohost`, with progress markers in the scratchpad at `0x08000000`. They don't use the UART, so each takes seconds. The exception is `uart_boot`, which takes several minutes because the simulated UART is slow. Run them locally with `make -C fw ci && scripts/run-sim-tests.sh`. Performance is not checked in CI: the benchmarks in `fw/benchmarks/` are run by hand with `scripts/run-tests.sh`.
 
+## Contributing
+
+Branches, commit conventions, pull requests and reviews are described in [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
 ## Legacy branches
 
 | Branch | Contents |

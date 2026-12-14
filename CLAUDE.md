@@ -18,6 +18,8 @@ A RISC-V SoC with cryptographic acceleration (Instituto Tecnológico de Costa Ri
 
 **Language:** everything new is in **English**: docs, script comments and messages, commit messages, and PR titles/descriptions (conventional style: `feat(sim): ...`, `fix(aes): ...`). Older git history and the original firmware sources (`fw/`, comments and UART strings) are in Spanish; don't translate the benchmark sources, because they must stay unchanged.
 
+**Workflow:** follow `CONTRIBUTING.md`: feature branch `<type>/<slug>` from `main` (protected; PRs only, CI must pass, one approving review), Conventional Commits, PR body with Summary + Test plan, merge commits. Changes to the forks go through a PR in the fork first, then a submodule bump here. Update `README.md`, `CLAUDE.md` and `docs/GUIDE.md` in the same PR whenever a change affects how things are built, run or organized.
+
 ## Commands
 
 ```bash
