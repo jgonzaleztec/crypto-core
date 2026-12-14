@@ -16,8 +16,8 @@ set -eo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 CY=$ROOT/chipyard
 
-command -v conda >/dev/null || { echo "ERROR: conda no está en el PATH (instale Miniforge)" >&2; exit 1; }
-source "$(conda info --base)/etc/profile.d/conda.sh"
+source "$ROOT/scripts/lib.sh"
+load_conda
 
 git -C "$ROOT" submodule update --init chipyard
 cd "$CY"

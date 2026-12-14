@@ -230,9 +230,13 @@ This is the fastest mode for iterating on tests.
 The quickest way is `scripts/run-fw.sh`, which compiles the program together with `startup.S`, links it at `0x80000000` with `bootloader.ld`, and runs it:
 
 ```bash
-scripts/run-fw.sh rocket-crypto-core/tests/crypto/aes_accelerator_test.c
+FAST=1 scripts/run-fw.sh rocket-crypto-core/tests/crypto/aes_accelerator_test.c
 # ELF and UART output in build/fw/aes_accelerator_test.{elf,log}
+
+scripts/run-tests.sh            # all 11 tests, 4 in parallel; summary in build/fw/resumen.txt
 ```
+
+`FAST=1` compiles `startup.S` with `-DUART_DRAIN_ITERS=200000` instead of the default 20M-iteration UART drain delay, which brings each run down from tens of minutes to a few minutes in Verilator. The delay runs after `main` returns, so the cycle counts measured with `rdcycle` are unaffected. `run-tests.sh` uses `FAST=1` by default.
 
 Equivalent manual commands (after `source chipyard/env.sh`):
 
@@ -249,7 +253,7 @@ riscv64-unknown-elf-gcc -O0 -static -nostartfiles -mcmodel=medany \
 
 The simulator runs until `startup.S` writes to the `tohost` symbol. A value of `1` means pass (the simulator exits with code 0); any other value encodes the failing test number.
 
-**UART output** appears directly in the simulator's stdout. The `startup.S` entry point includes a busy-wait delay after `main` returns to ensure all UART bytes finish transmitting before `tohost` is written — without this delay, the simulator exits before the last bytes leave the TX FIFO. The delay is 20M loop iterations, so in Verilator every run takes several minutes even though the program prints its result almost immediately.
+**UART output** appears directly in the simulator's stdout. The `startup.S` entry point includes a busy-wait delay after `main` returns to ensure all UART bytes finish transmitting before `tohost` is written — without this delay, the simulator exits before the last bytes leave the TX FIFO. The delay is 20M loop iterations by default (`UART_DRAIN_ITERS`), which in Verilator takes tens of minutes even though the program prints its result much earlier; use `FAST=1` (see above) for simulation.
 
 ---
 

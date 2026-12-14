@@ -10,7 +10,8 @@ CONFIG=${CONFIG:-CryptoSoCConfig}
 JOBS=${JOBS:-2}
 
 cd "$ROOT/chipyard"
-source "$(conda info --base)/etc/profile.d/conda.sh"
+source "$ROOT/scripts/lib.sh"
+load_conda
 source env.sh
 
 # Si una compilación anterior se interrumpió mientras sbt empaquetaba, el jar
