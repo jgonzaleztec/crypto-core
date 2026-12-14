@@ -3,10 +3,14 @@ This project focuses on the development of a hardware accelerator for the AES-12
 
 ## Run tests
 
-From the repository root, run:
+From the root of `crypto-core`, `scripts/test-aes-standalone.sh` runs both the Python model tests and every RTL testbench (requires `python3` and `iverilog`).
+
+Python model only:
 
 ```bash
-python -m unittest discover "AES-128_Accelerator/Python Model/Tests/datapath_test" -v
+cd riscv-aes-mmio/modules/aes_128/model
+python3 -m unittest discover -s tests/datapath_test -v
+python3 -m unittest discover -s tests/register_interface_test -v
 ```
 
 ## Test vector reference
@@ -17,18 +21,22 @@ Reference document: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197.pdf
 
 ## Run Verilog simulations with Icarus Verilog
 
-From the repository root:
+On Linux/WSL, use `scripts/test-aes-standalone.sh` (see above), or one testbench by hand:
 
-```powershell
-./modules/aes_128/verilog/run_iverilog.ps1
+```bash
+cd riscv-aes-mmio/modules/aes_128/verilog
+iverilog -g2012 -o /tmp/tb.out src/*.sv tb/AES128Core_tb.sv && vvp /tmp/tb.out
 ```
 
-Run one testbench only:
+On Windows (PowerShell), from `riscv-aes-mmio/modules/aes_128/verilog/`:
 
 ```powershell
-./modules/aes_128/verilog/run_iverilog.ps1 -Testbench AddRoundKey_tb
+./run_iverilog.ps1                         # all testbenches
+./run_iverilog.ps1 -Testbench AddRoundKey_tb
 ```
 
-Outputs and logs are written to:
+Outputs and logs are written to `simulation/iverilog/`.
 
-`modules/aes_128/verilog/simulation/iverilog`
+## Relation to the Chipyard SoC
+
+`verilog/src/` holds the canonical RTL. The SoC (`chipyard/` submodule) uses an identical copy in `chipyard/generators/chipyard/src/main/resources/vsrc/`; keep the two in sync.

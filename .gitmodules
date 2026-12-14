@@ -1,0 +1,4 @@
+[submodule "chipyard"]
+	path = chipyard
+	url = https://github.com/jgonzaleztec/chipyard.git
+	branch = crypto-core
