@@ -39,6 +39,6 @@ jobs:
       - name: Build bare-metal firmware (normal and FAST)
         run: |
           riscv64-unknown-elf-gcc --version | head -1
-          make -C fw -j"$(nproc)" tests benchmarks bootloader
+          make -C fw -j"$(nproc)" tests benchmarks bootloader ci
           make -C fw -j"$(nproc)" FAST=1 tests benchmarks bootloader
           ls build/fw/normal build/fw/fast

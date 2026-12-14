@@ -19,6 +19,7 @@ crypto-core/
 │   ├── tests/            Bare-metal tests on the SoC (accelerator, ISA, combined benchmark)
 │   ├── benchmarks/       AES metrics: accelerator / ISA / plain C × 3 vectors + resultados.txt
 │   ├── bootloader/       UART bootloader, sample payload, send_payload.py (host side)
+│   ├── ci/               Functional tests for CI, one script per test (*.sh)
 │   └── isa-pk/           Instruction tests using printf on the proxy kernel (pk/)
 ├── chipyard/             Submodule: Chipyard fork (branch crypto-core)
 │   └── generators/rocket-chip/   Submodule: rocket-chip fork (branch crypto)
@@ -100,14 +101,17 @@ All programs pass (`tohost`), except `aes_acelerador_test`. That one has its own
 | `test-aes-standalone.sh` | AES Python model + testbenches, without Chipyard |
 | `check-rtl-sync.sh` | Checks that `hw/aes128/rtl` and its copy in Chipyard are identical (`--fix` copies) |
 | `show-changes.sh` | Shows what this project changes in each fork compared to upstream |
-| `check-results.sh` | Compares `build/fw/summary.txt` with the expected values in `fw/expected.txt` |
+| `run-sim-tests.sh` | Runs the CI tests in `fw/ci/` one by one and prints a PASS/FAIL summary |
+| `pack-sim.sh` | Packages the simulator with its libraries and the CI firmware, to run without Chipyard |
 
 ## CI
 
 Every PR runs on GitHub Actions:
 
 - **CI** (a few minutes, required to merge): AES model and testbenches, RTL sync with Chipyard, and a build of all bare-metal firmware.
-- **SoC** (about 1 h): installs Chipyard, builds the simulator, runs `aes_accelerator_test`, `aes_isa_v1` and `aes_acelerador_v2`, and requires the cycles to match `fw/expected.txt`. The full build only runs when the PR touches `chipyard`, `fw/`, `hw/aes128/rtl/` or `scripts/`; otherwise the job passes right away.
+- **SoC**, in two jobs. *Build SoC simulator* (about 1 h) installs Chipyard, builds the simulator and the CI firmware, and packages them. *Simulate firmware* (a few minutes) runs the tests in `fw/ci/` one by one and prints a summary. The full flow only runs when the PR touches `chipyard`, `fw/`, `hw/aes128/rtl/` or `scripts/`; otherwise both jobs pass right away.
+
+The CI tests in `fw/ci/` are functional: AES ciphertexts from the accelerator and from the `xcry.aes_*` instructions, SHA-256 digests computed with `xcry.sha256*`, the remaining `xcry.*` instructions against software references, and a UART boot through the bootloader. Each test checks its own results and reports through `tohost`, with progress markers in the scratchpad at `0x08000000`. They don't use the UART, so each takes seconds. The exception is `uart_boot`, which takes several minutes because the simulated UART is slow. Run them locally with `make -C fw ci && scripts/run-sim-tests.sh`. Performance is not checked in CI: the benchmarks in `fw/benchmarks/` are run by hand with `scripts/run-tests.sh`.
 
 ## Legacy branches
 

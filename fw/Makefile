@@ -4,6 +4,7 @@
 #   make -C fw                 # everything, into build/fw/normal/
 #   make -C fw FAST=1          # short UART drain (simulation), into build/fw/fast/
 #   make -C fw tests|benchmarks|bootloader|isa-pk
+#   make -C fw ci              # CI simulation tests, into build/fw/ci/ (see fw/ci/ci.h)
 #
 # Bare-metal (tests/, benchmarks/, bootloader/): startup.S + bootloader.ld at 0x80000000;
 # hello_payload uses payload.ld (0x80010000) so the bootloader can load it.
@@ -28,14 +29,17 @@ PK_FLAGS := -O0 $(ARCH)
 TESTS := $(basename $(notdir $(wildcard tests/*.c)))
 BENCH := $(basename $(notdir $(wildcard benchmarks/*.c)))
 ISAPK := $(basename $(notdir $(wildcard isa-pk/*.c)))
+CI    := $(filter-out uart_payload,$(basename $(notdir $(wildcard ci/*.c))))
+CI_O  := ../build/fw/ci
 
-.PHONY: all tests benchmarks bootloader isa-pk clean
-all: tests benchmarks bootloader isa-pk
+.PHONY: all tests benchmarks bootloader isa-pk ci clean
+all: tests benchmarks bootloader isa-pk ci
 
 tests:      $(TESTS:%=$(O)/%.elf)
 benchmarks: $(BENCH:%=$(O)/%.elf)
 bootloader: $(O)/bootloader.elf $(O)/hello_payload.elf
 isa-pk:     $(ISAPK:%=$(O)/isa-pk/%.elf)
+ci:         $(CI:%=$(CI_O)/%.elf) $(CI_O)/bootloader.elf $(CI_O)/uart_payload.bin
 
 BM_DEPS := common/startup.S common/bootloader.ld | $(O)
 
@@ -54,8 +58,25 @@ $(O)/hello_payload.elf: bootloader/hello_payload.c common/startup.S common/paylo
 $(O)/isa-pk/%.elf: isa-pk/%.c | $(O)/isa-pk
 	$(CC) $(PK_FLAGS) -o $@ $<
 
-$(O) $(O)/isa-pk:
+# CI tests report through tohost only, so the UART drain after main() is not needed.
+CI_FLAGS := $(filter-out -DUART_DRAIN_ITERS=%,$(BM_FLAGS)) -DUART_DRAIN_ITERS=1
+
+$(CI_O)/%.elf: ci/%.c ci/ci.h $(BM_DEPS:$(O)=$(CI_O))
+	$(CC) $(CI_FLAGS) -T common/bootloader.ld -o $@ common/startup.S $< $(BM_LIBS)
+
+$(CI_O)/bootloader.elf: bootloader/bootloader.c $(BM_DEPS:$(O)=$(CI_O))
+	$(CC) $(CI_FLAGS) -T common/bootloader.ld -o $@ common/startup.S $< $(BM_LIBS)
+
+# The payload writes the bootloader's tohost directly: take its address from bootloader.elf.
+$(CI_O)/uart_payload.elf: ci/uart_payload.c ci/ci.h common/payload.ld $(CI_O)/bootloader.elf
+	$(CC) $(CI_FLAGS) -nostartfiles -T common/payload.ld -o $@ $< $(BM_LIBS) \
+	    -DBOOT_TOHOST=0x$$($(CROSS)nm $(CI_O)/bootloader.elf | awk '$$3 == "tohost" {print $$1}')
+
+$(CI_O)/uart_payload.bin: $(CI_O)/uart_payload.elf
+	$(CROSS)objcopy -O binary $< $@
+
+$(O) $(O)/isa-pk $(CI_O):
 	mkdir -p $@
 
 clean:
-	rm -rf ../build/fw/normal ../build/fw/fast
+	rm -rf ../build/fw/normal ../build/fw/fast $(CI_O)

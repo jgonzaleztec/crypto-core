@@ -9,7 +9,7 @@ A RISC-V SoC with cryptographic acceleration (Instituto Tecnológico de Costa Ri
 | Repo / path | Contents |
 |---|---|
 | `hw/aes128/` | AES-128 accelerator: `rtl/` (canonical SystemVerilog), `tb/` (iverilog testbenches), `model/` (Python reference + unittest) |
-| `fw/` | All firmware. `common/` (startup.S, linker scripts), `tests/`, `benchmarks/`, `bootloader/`, `isa-pk/` (printf tests on the proxy kernel, plus `pk/` with the patched `pk.c` and the `pk_custom` binary) |
+| `fw/` | All firmware. `common/` (startup.S, linker scripts), `tests/`, `benchmarks/`, `bootloader/`, `ci/` (functional CI tests, `<test>.c` + `<test>.sh`), `isa-pk/` (printf tests on the proxy kernel, plus `pk/` with the patched `pk.c` and the `pk_custom` binary) |
 | `chipyard/` (submodule, fork branch `crypto-core`) | Upstream Chipyard + one commit: `CryptoSoCConfig`, `AES128Accelerator.scala` (TL/AXI4 wrappers around the SV BlackBox), `CanHavePeripheryAES128` in `DigitalTop.scala`, and a copy of the RTL in `generators/chipyard/src/main/resources/vsrc/` |
 | `chipyard/generators/rocket-chip` (nested submodule, fork branch `crypto`) | Upstream rocket-chip + one commit: 12 `xcry.*` instructions in `ALU.scala` and `IDecode.scala` |
 | `docs/` | `GUIDE.md` (install/usage/files), `ARCHITECTURE.md` (memory map, registers, FSM, ISA), `address_map.txt`, thesis PDF |
@@ -25,17 +25,19 @@ scripts/test-aes-standalone.sh    # Python model (35 tests) + 7 iverilog TBs; no
 scripts/setup-chipyard.sh         # one-time Chipyard install (1-3 h); needs conda/Miniforge
 scripts/build-sim.sh              # Verilator sim for CryptoSoCConfig (JOBS=2, CONFIG=...)
 source chipyard/env.sh            # toolchain (riscv64-unknown-elf-*) for interactive use
-make -C fw [FAST=1] [tests|benchmarks|bootloader|isa-pk]   # ELFs in build/fw/{normal,fast}/
+make -C fw [FAST=1] [tests|benchmarks|bootloader|isa-pk|ci]   # ELFs in build/fw/{normal,fast,ci}/
 FAST=1 scripts/run-fw.sh fw/tests/aes_accelerator_test.c   # compile + run one program, log in build/fw/
 scripts/run-tests.sh [prog.c ...] # fw/tests/aes_*.c + fw/benchmarks/*.c in parallel; table in build/fw/summary.txt
 scripts/check-rtl-sync.sh [--fix] # hw/aes128/rtl vs chipyard vsrc copy
-scripts/check-results.sh          # build/fw/summary.txt vs fw/expected.txt (exact cycles)
+scripts/run-sim-tests.sh [test ...]  # CI tests fw/ci/*.sh one by one + summary (needs make -C fw ci)
+scripts/pack-sim.sh [dir]         # simulator + conda libs (RPATH=$ORIGIN/lib) + fw/ci ELFs, for the CI sim job
 ```
 
 ## CI (GitHub Actions)
 
-- `.github/workflows/ci.yml` runs on every PR (~2-3 min, required for merge): `test-aes-standalone.sh`, `check-rtl-sync.sh`, and `make -C fw tests benchmarks bootloader` with apt's `gcc-riscv64-unknown-elf`. That toolchain has no libc, which is why bare-metal firmware links with `-nostdlib -lgcc`. `isa-pk/` needs libc and isn't built in CI.
-- `.github/workflows/soc.yml` runs the full flow (setup-chipyard, build-sim, 3 programs, `check-results.sh`). It runs on every PR so it can be a required check, but it skips itself unless the PR touches `chipyard`, `fw/`, `hw/aes128/rtl/`, `scripts/`, or the workflow. If a change legitimately alters cycles, update `fw/expected.txt` in the same PR.
+- `.github/workflows/ci.yml` runs on every PR (~2-3 min, required for merge): `test-aes-standalone.sh`, `check-rtl-sync.sh`, and `make -C fw tests benchmarks bootloader ci` with apt's `gcc-riscv64-unknown-elf`. That toolchain has no libc, which is why bare-metal firmware links with `-nostdlib -lgcc`. `isa-pk/` needs libc and isn't built in CI.
+- `.github/workflows/soc.yml` has two jobs. `build` runs setup-chipyard, build-sim and `make -C fw ci`, then `pack-sim.sh` and uploads the package. `sim` downloads it and runs `run-sim-tests.sh`. Both run on every PR so they can be required checks, but they skip the work unless the PR touches `chipyard`, `fw/`, `hw/aes128/rtl/`, `scripts/`, or the workflow.
+- CI tests (`fw/ci/`): each `<test>.c` has a `<test>.sh` next to it. They are functional only (ciphertexts, SHA-256 digests, instruction outputs); performance is measured by hand with the benchmarks (`run-tests.sh`), never in CI. They check their own results with `CHECK(n, cond)` (`fw/ci/ci.h`), return the failing check number through `tohost`, and write markers to the scratchpad at `0x08000000`; no UART, and `startup.S` is built with `UART_DRAIN_ITERS=1`. `fw/ci/lib.sh` maps a failing exit code back to its `CHECK` line. Only `uart_boot` uses the UART (bootloader + `uart_payload.bin`, driven by `uart_boot.py`); the payload writes the bootloader's `tohost`, whose address the Makefile takes from `bootloader.elf`.
 
 Run the Python tests from `hw/aes128/model` with `discover -s tests/<subdir>`; `tests/` has no `__init__.py`. A good TB run has no `FAIL` lines. The FIPS-197 vector is `69c4e0d86a7b0430d8cdb78070b4c55a`.
 
