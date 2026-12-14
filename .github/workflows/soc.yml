@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -58,7 +58,7 @@ jobs:
 
       - name: Cache conda environment
         if: steps.changes.outputs.run == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: chipyard/.conda-env
           key: conda-${{ runner.os }}-${{ steps.cy.outputs.sha }}-${{ hashFiles('scripts/setup-chipyard.sh') }}
@@ -84,7 +84,7 @@ jobs:
 
       - name: Upload logs
         if: always() && steps.changes.outputs.run == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: soc-logs
           path: |

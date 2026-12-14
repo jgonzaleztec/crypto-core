@@ -57,7 +57,7 @@ Reference results (verified): AXI4 accelerator CY/CYM V1 119/354, V2 110/371, V3
 - **Endianness:** AES registers are big-endian (FIPS-197), so firmware must `bswap32` each word written to KEY/DATA.
 - AES at `0x10040000`: KEY0-3 `0x00-0x0C`, DATA0-3 `0x10-0x1C`, CTRL `0x20` (start on rising edge of bit 0), STATUS `0x24` (bit 1 = data_ready), OUT0-3 `0x28-0x34`. UART at `0x10020000`.
 - UART boot: `python3 fw/bootloader/send_payload.py payload.elf | <sim> ... bootloader.elf`. The script takes an ELF, objcopies it itself, and writes to stdout; the simulated UART reads stdin. Payloads link with `fw/common/payload.ld` (`0x80010000`).
-- **Chipyard install quirks** (handled by `setup-chipyard.sh`; don't call `build-setup.sh` directly): conda-lock needs Python 3.11; the glibc-mismatch lockfile regeneration is skipped; use minimal submodule init, because `--full` dies on gemmini's dead `ibm/rocc-software` submodule.
+- **Chipyard install quirks** (handled by `setup-chipyard.sh`; don't call `build-setup.sh` directly): conda-lock needs Python 3.11; the glibc-mismatch lockfile regeneration is skipped; use minimal submodule init, because `--full` dies on gemmini's dead `ibm/rocc-software` submodule; skip `software/spec2026` (SSH-only URL, breaks CI).
 - **Interrupted sim builds** can leave `chipyard/.classpath_cache/chipyard.jar` as an empty 22-byte zip ("Could not find chipyard.Generator"). `build-sim.sh` deletes it and builds firrtl with `-j1` first.
 - Scripts find conda via `scripts/lib.sh` (`load_conda`), even when it isn't on PATH. Peak RAM for the sim build is ~5.4 GB; under WSL, raise memory and swap in `.wslconfig`.
 - `chipyard/` shows `m generators/gemmini` (partially initialized, unused); ignore it.

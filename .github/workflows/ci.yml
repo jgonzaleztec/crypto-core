@@ -15,7 +15,7 @@ jobs:
     name: AES model + RTL testbenches
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Icarus Verilog
         run: sudo apt-get update -q && sudo apt-get install -y -q iverilog
       - run: scripts/test-aes-standalone.sh
@@ -24,7 +24,7 @@ jobs:
     name: RTL copy in Chipyard matches hw/aes128/rtl
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fetch chipyard submodule (no nested submodules)
         run: git submodule update --init --depth 1 chipyard
       - run: scripts/check-rtl-sync.sh
@@ -33,7 +33,7 @@ jobs:
     name: Firmware builds
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install RISC-V GCC
         run: sudo apt-get update -q && sudo apt-get install -y -q gcc-riscv64-unknown-elf
       - name: Build bare-metal firmware (normal and FAST)
