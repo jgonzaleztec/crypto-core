@@ -1,6 +1,6 @@
 # System Architecture
 
-This document describes the hardware architecture of the `rocket-crypto-core` SoC as it stands at the end of the TFG. It covers the top-level structure, the memory map, the bus hierarchy, and the AES-128 accelerator design in detail.
+This document describes the hardware architecture of the `CryptoSoCConfig` SoC. It covers the top-level structure, the memory map, the bus hierarchy, and the AES-128 accelerator design in detail.
 
 ---
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Compila un programa bare-metal y lo corre en el simulador (carga estática en 0x80000000).
-# Uso: [FAST=1] scripts/run-fw.sh rocket-crypto-core/tests/crypto/aes_accelerator_test.c
+# Uso: [FAST=1] scripts/run-fw.sh fw/tests/aes_accelerator_test.c
 # Deja el ELF y la salida UART en build/fw/<nombre>.{elf,log}.
 # startup.S espera 20M iteraciones tras main() para vaciar la UART; en Verilator eso
 # son decenas de minutos. FAST=1 la reduce a 200k (unos minutos por test). La espera
@@ -13,7 +13,7 @@ MAX_CYCLES=${MAX_CYCLES:-200000000}
 FAST=${FAST:-0}
 SRC=$(realpath "${1:?uso: $0 <programa.c>}")
 NAME=$(basename "$SRC" .c)
-FW=$ROOT/rocket-crypto-core/tests/crypto
+FW=$ROOT/fw/common
 OUT=$ROOT/build/fw
 SIM=$ROOT/chipyard/sims/verilator/simulator-chipyard.harness-$CONFIG
 

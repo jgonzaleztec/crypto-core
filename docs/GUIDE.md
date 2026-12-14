@@ -1,6 +1,6 @@
-# rocket-crypto-core
+# crypto-core — technical guide
 
-A RISC-V SoC built on top of Chipyard's Rocket Core, extended with a hardware AES-128 accelerator connected via AXI4-Lite, a custom SRAM bank at the boot address, and a UART-based bootloader for loading firmware at runtime. Developed as part of the TFG at Instituto Tecnológico de Costa Rica (CE-1114, I Semestre 2026).
+A RISC-V SoC built on top of Chipyard's Rocket Core, extended with a hardware AES-128 accelerator connected via AXI4-Lite, a custom SRAM bank at the boot address, and a UART-based bootloader for loading firmware at runtime. Developed at Instituto Tecnológico de Costa Rica.
 
 ---
 
@@ -64,7 +64,7 @@ The generated memory map and device tree are in `chipyard/sims/verilator/generat
 
 ### Hardware sources (SystemVerilog)
 
-These files implement the AES-128 datapath in synthesizable RTL. The canonical sources are in `riscv-aes-mmio/modules/aes_128/verilog/src/`. Chipyard uses an identical copy in `chipyard/generators/chipyard/src/main/resources/vsrc/`, which the BlackBox loads with `addResource`. When you change the RTL, update both.
+These files implement the AES-128 datapath in synthesizable RTL. The canonical sources are in `hw/aes128/rtl/`. Chipyard uses an identical copy in `chipyard/generators/chipyard/src/main/resources/vsrc/`, which the BlackBox loads with `addResource`. When you change the RTL, update both.
 
 | File | Description |
 |---|---|
@@ -90,20 +90,20 @@ These files were modified during CE-1114 (previous semester) to add 12 custom cr
 
 | File | Description |
 |---|---|
-| `tests/crypto/startup.S` | Bare-metal entry point. Initializes the stack pointer, calls `main`, waits for the UART TX buffer to drain, then signals the result to Verilator via the `tohost` mechanism. |
-| `tests/crypto/bootloader.c` | UART bootloader. Receives a binary payload over UART and jumps to it at `0x80010000`. See [How to run tests](#how-to-run-tests). |
-| `tests/crypto/bootloader.ld` | Linker script for the bootloader. Places code at `0x80000000` (boot address). |
-| `tests/crypto/payload.ld` | Linker script for UART-loaded payloads. Places code at `0x80010000`. |
-| `tests/crypto/send_payload.py` | Takes a payload ELF, converts it to a raw binary with `objcopy`, and writes the bootloader protocol (sync, size, bytes) to stdout, to be piped into the simulator. |
-| `tests/crypto/aes_accelerator_test.c` | Full AES-128 accelerator test: loads key + plaintext, triggers encryption, reads ciphertext, compares against NIST FIPS-197 vectors. |
-| `tests/crypto/metricas/` | Performance benchmarks for four implementations (TileLink accelerator, AXI4 accelerator, custom ISA, pure C). Results in `metricas/resultados.txt`. |
+| `fw/common/startup.S` | Bare-metal entry point. Initializes the stack pointer, calls `main`, waits for the UART TX buffer to drain, then signals the result to Verilator via the `tohost` mechanism. |
+| `fw/bootloader/bootloader.c` | UART bootloader. Receives a binary payload over UART and jumps to it at `0x80010000`. See [How to run tests](#how-to-run-tests). |
+| `fw/common/bootloader.ld` | Linker script for the bootloader. Places code at `0x80000000` (boot address). |
+| `fw/common/payload.ld` | Linker script for UART-loaded payloads. Places code at `0x80010000`. |
+| `fw/bootloader/send_payload.py` | Takes a payload ELF, converts it to a raw binary with `objcopy`, and writes the bootloader protocol (sync, size, bytes) to stdout, to be piped into the simulator. |
+| `fw/tests/aes_accelerator_test.c` | Full AES-128 accelerator test: loads key + plaintext, triggers encryption, reads ciphertext, compares against NIST FIPS-197 vectors. |
+| `fw/benchmarks/` | Performance benchmarks for four implementations (TileLink accelerator, AXI4 accelerator, custom ISA, pure C). Results in `fw/benchmarks/resultados.txt`. |
 
 ### Python model
 
 | File | Description |
 |---|---|
-| `riscv-aes-mmio/modules/aes_128/model/src/` | Cycle-accurate Python model of the AES register interface. Used to validate the RTL before hardware integration. |
-| `riscv-aes-mmio/modules/aes_128/model/tests/` | Unit tests for the Python model (datapath and register interface). |
+| `hw/aes128/model/src/` | Cycle-accurate Python model of the AES register interface. Used to validate the RTL before hardware integration. |
+| `hw/aes128/model/tests/` | Unit tests for the Python model (datapath and register interface). |
 
 ---
 
@@ -230,7 +230,7 @@ This is the fastest mode for iterating on tests.
 The quickest way is `scripts/run-fw.sh`, which compiles the program together with `startup.S`, links it at `0x80000000` with `bootloader.ld`, and runs it:
 
 ```bash
-FAST=1 scripts/run-fw.sh rocket-crypto-core/tests/crypto/aes_accelerator_test.c
+FAST=1 scripts/run-fw.sh fw/tests/aes_accelerator_test.c
 # ELF and UART output in build/fw/aes_accelerator_test.{elf,log}
 
 scripts/run-tests.sh            # all 11 tests, 4 in parallel; summary in build/fw/resumen.txt
@@ -241,13 +241,12 @@ scripts/run-tests.sh            # all 11 tests, 4 in parallel; summary in build/
 Equivalent manual commands (after `source chipyard/env.sh`):
 
 ```bash
-cd rocket-crypto-core/tests/crypto
-riscv64-unknown-elf-gcc -O0 -static -nostartfiles -mcmodel=medany \
-  -march=rv64gc -mabi=lp64d -T bootloader.ld \
-  -o aes_test.elf startup.S aes_accelerator_test.c
-../../../chipyard/sims/verilator/simulator-chipyard.harness-CryptoSoCConfig \
-  +permissive +max-cycles=200000000 +permissive-off aes_test.elf
+make -C fw                      # every program -> build/fw/normal/ (FAST=1 -> build/fw/fast/)
+chipyard/sims/verilator/simulator-chipyard.harness-CryptoSoCConfig \
+  +permissive +max-cycles=200000000 +permissive-off build/fw/normal/aes_accelerator_test.elf
 ```
+
+`fw/Makefile` uses `-O0 -static -nostartfiles -mcmodel=medany -march=rv64gc -mabi=lp64d`, `fw/common/startup.S`, and `fw/common/bootloader.ld`.
 
 `-mcmodel=medany` is required: the code lives at `0x80000000`, out of reach of the default `medlow` model (the link fails with `relocation truncated to fit: R_RISCV_HI20`).
 
@@ -267,10 +266,7 @@ This mode tests the full boot flow, including UART communication, and allows you
 
 ```bash
 source chipyard/env.sh
-cd rocket-crypto-core/tests/crypto
-CFLAGS="-O0 -static -nostartfiles -mcmodel=medany -march=rv64gc -mabi=lp64d"
-riscv64-unknown-elf-gcc $CFLAGS -T bootloader.ld -o bootloader.elf startup.S bootloader.c
-riscv64-unknown-elf-gcc $CFLAGS -T payload.ld    -o payload.elf    startup.S hello_payload.c
+make -C fw bootloader           # build/fw/normal/{bootloader,hello_payload}.elf
 ```
 
 **Step 2 — Run the bootloader and pipe the payload into the UART:**
@@ -278,9 +274,9 @@ riscv64-unknown-elf-gcc $CFLAGS -T payload.ld    -o payload.elf    startup.S hel
 The simulated UART reads from the simulator's stdin. `send_payload.py` takes the payload **ELF**, converts it to a raw binary with `objcopy` (into `/tmp/payload.bin`), waits 5 s for the bootloader to start, and writes the protocol to stdout:
 
 ```bash
-python3 send_payload.py payload.elf | \
-  ../../../chipyard/sims/verilator/simulator-chipyard.harness-CryptoSoCConfig \
-  +permissive +max-cycles=500000000 +permissive-off bootloader.elf
+python3 fw/bootloader/send_payload.py build/fw/normal/hello_payload.elf | \
+  chipyard/sims/verilator/simulator-chipyard.harness-CryptoSoCConfig \
+  +permissive +max-cycles=500000000 +permissive-off build/fw/normal/bootloader.elf
 ```
 
 `send_payload.py` sends sync byte `0xAA`, then the payload size as a 4-byte little-endian integer, then the raw binary. The bootloader ACKs each stage with a `1` byte over UART:
@@ -299,7 +295,7 @@ The bootloader then executes `((void(*)(void))0x80010000)()` and the payload run
 
 ### Measuring performance
 
-The benchmark tests in `tests/crypto/metricas/` use the `rdcycle` CSR to count clock cycles:
+The benchmark tests in `fw/benchmarks/` use the `rdcycle` CSR to count clock cycles:
 
 ```c
 static inline uint64_t rdcycle64(void) {
@@ -318,4 +314,4 @@ Two metrics are reported:
 - **CY** — pure cipher cycles: only the cycles the AES FSM spends computing (from `ctrl[0]=1` to `status[1]=1`).
 - **CYM** — total MMIO cycles: the full software overhead including key write (4 × 32-bit writes), plaintext write (4 × 32-bit writes), control write, status polling loop, and ciphertext read (4 × 32-bit reads). Applies only to the MMIO-based accelerator implementations; ISA and pure-C implementations have no MMIO overhead.
 
-Results are in `tests/crypto/metricas/resultados.txt`.
+Results are in `fw/benchmarks/resultados.txt`.

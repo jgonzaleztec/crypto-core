@@ -4,7 +4,7 @@
 set -eo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-AES=$ROOT/riscv-aes-mmio/modules/aes_128
+AES=$ROOT/hw/aes128
 OUT=$ROOT/build/iverilog
 mkdir -p "$OUT"
 
@@ -14,11 +14,11 @@ python3 -m unittest discover -s tests/datapath_test
 python3 -m unittest discover -s tests/register_interface_test
 
 echo "== Testbenches RTL"
-cd "$AES/verilog"
+cd "$AES"
 fail=0
 for tb in tb/*_tb.sv; do
     n=$(basename "$tb" .sv)
-    if ! iverilog -g2012 -o "$OUT/$n.out" src/*.sv "$tb"; then
+    if ! iverilog -g2012 -o "$OUT/$n.out" rtl/*.sv "$tb"; then
         echo "$n: no compila"; fail=1; continue
     fi
     (cd "$OUT" && vvp "$n.out" > "$n.log" 2>&1) || true
