@@ -15,7 +15,10 @@ O     ?= ../build/fw/$(if $(filter 1,$(FAST)),fast,normal)
 
 ARCH     := -march=rv64gc -mabi=lp64d
 # -mcmodel=medany es obligatorio: el código vive en 0x80000000, fuera del alcance de medlow.
-BM_FLAGS := -O0 -static -nostartfiles -mcmodel=medany $(ARCH) -Wl,--no-warn-rwx-segments
+# Sin libc (-nostdlib): el firmware no la usa, y así compila también con el gcc de apt
+# (gcc-riscv64-unknown-elf), que no trae libc. Genera el mismo código que con -static -nostartfiles.
+BM_FLAGS := -O0 -static -nostdlib -mcmodel=medany $(ARCH) -Wl,--no-warn-rwx-segments
+BM_LIBS  := -lgcc
 ifeq ($(FAST),1)
 BM_FLAGS += -DUART_DRAIN_ITERS=200000
 endif
@@ -36,16 +39,16 @@ isa-pk:     $(ISAPK:%=$(O)/isa-pk/%.elf)
 BM_DEPS := common/startup.S common/bootloader.ld | $(O)
 
 $(O)/%.elf: tests/%.c $(BM_DEPS)
-	$(CC) $(BM_FLAGS) -T common/bootloader.ld -o $@ common/startup.S $<
+	$(CC) $(BM_FLAGS) -T common/bootloader.ld -o $@ common/startup.S $< $(BM_LIBS)
 
 $(O)/%.elf: benchmarks/%.c $(BM_DEPS)
-	$(CC) $(BM_FLAGS) -T common/bootloader.ld -o $@ common/startup.S $<
+	$(CC) $(BM_FLAGS) -T common/bootloader.ld -o $@ common/startup.S $< $(BM_LIBS)
 
 $(O)/bootloader.elf: bootloader/bootloader.c $(BM_DEPS)
-	$(CC) $(BM_FLAGS) -T common/bootloader.ld -o $@ common/startup.S $<
+	$(CC) $(BM_FLAGS) -T common/bootloader.ld -o $@ common/startup.S $< $(BM_LIBS)
 
 $(O)/hello_payload.elf: bootloader/hello_payload.c common/startup.S common/payload.ld | $(O)
-	$(CC) $(BM_FLAGS) -T common/payload.ld -o $@ common/startup.S $<
+	$(CC) $(BM_FLAGS) -T common/payload.ld -o $@ common/startup.S $< $(BM_LIBS)
 
 $(O)/isa-pk/%.elf: isa-pk/%.c | $(O)/isa-pk
 	$(CC) $(PK_FLAGS) -o $@ $<

@@ -26,9 +26,9 @@ mkdir -p "$OUT"
 # -mcmodel=medany es obligatorio: el código vive en 0x80000000, fuera del alcance de medlow.
 EXTRA=()
 [ "$FAST" = 1 ] && EXTRA+=(-DUART_DRAIN_ITERS=200000)
-riscv64-unknown-elf-gcc -O0 -static -nostartfiles -mcmodel=medany \
+riscv64-unknown-elf-gcc -O0 -static -nostdlib -mcmodel=medany \
     -march=rv64gc -mabi=lp64d -Wl,--no-warn-rwx-segments "${EXTRA[@]}" \
-    -T "$FW/bootloader.ld" -o "$OUT/$NAME.elf" "$FW/startup.S" "$SRC"
+    -T "$FW/bootloader.ld" -o "$OUT/$NAME.elf" "$FW/startup.S" "$SRC" -lgcc
 
 cd "$OUT"
 set +e

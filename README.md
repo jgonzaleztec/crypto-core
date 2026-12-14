@@ -100,6 +100,14 @@ Todos los programas pasan (`tohost`), excepto `aes_acelerador_test`, que trae su
 | `test-aes-standalone.sh` | Modelo Python + testbenches del AES, sin Chipyard |
 | `check-rtl-sync.sh` | Verifica que el RTL de `hw/aes128/rtl` y su copia en Chipyard sean idénticos (`--fix` copia) |
 | `show-changes.sh` | Muestra el aporte del proyecto en cada fork respecto al original |
+| `check-results.sh` | Compara `build/fw/resumen.txt` con los valores esperados de `fw/expected.txt` |
+
+## CI
+
+Cada PR corre en GitHub Actions:
+
+- **CI** (unos minutos, obligatorio para hacer merge): modelo y testbenches del AES, sincronía del RTL con Chipyard, y compilación de todo el firmware bare-metal.
+- **SoC** (alrededor de 1 h): instala Chipyard, compila el simulador, corre `aes_accelerator_test`, `aes_isa_v1` y `aes_acelerador_v2`, y exige que los ciclos coincidan con `fw/expected.txt`. Solo hace el trabajo completo cuando el PR toca `chipyard`, `fw/`, `hw/aes128/rtl/` o `scripts/`; en los demás casos pasa de inmediato.
 
 ## Ramas históricas
 

@@ -1,0 +1,44 @@
+# Fast checks on every PR and push to main (~2-3 min). These gate merges to main.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  aes-standalone:
+    name: AES model + RTL testbenches
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Icarus Verilog
+        run: sudo apt-get update -q && sudo apt-get install -y -q iverilog
+      - run: scripts/test-aes-standalone.sh
+
+  rtl-sync:
+    name: RTL copy in Chipyard matches hw/aes128/rtl
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch chipyard submodule (no nested submodules)
+        run: git submodule update --init --depth 1 chipyard
+      - run: scripts/check-rtl-sync.sh
+
+  firmware:
+    name: Firmware builds
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install RISC-V GCC
+        run: sudo apt-get update -q && sudo apt-get install -y -q gcc-riscv64-unknown-elf
+      - name: Build bare-metal firmware (normal and FAST)
+        run: |
+          riscv64-unknown-elf-gcc --version | head -1
+          make -C fw -j"$(nproc)" tests benchmarks bootloader
+          make -C fw -j"$(nproc)" FAST=1 tests benchmarks bootloader
+          ls build/fw/normal build/fw/fast
