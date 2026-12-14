@@ -18,13 +18,16 @@ Docs: `rocket-crypto-core/docs/README.md` (install/usage) and `rocket-crypto-cor
 scripts/test-aes-standalone.sh    # Python model (35 tests) + 7 iverilog TBs; no Chipyard needed
 scripts/setup-chipyard.sh         # one-time Chipyard install (1-3 h); needs conda/Miniforge
 scripts/build-sim.sh              # Verilator sim for CryptoSoCConfig (JOBS=2, CONFIG=...)
-scripts/run-fw.sh <prog.c>        # compile with startup.S at 0x80000000, run, log to build/fw/
+scripts/run-fw.sh <prog.c>        # compile with startup.S at 0x80000000, run, log to build/fw/ (FAST=1 recommended)
+scripts/run-tests.sh [prog.c ...] # all 11 firmware tests in parallel (FAST=1 default); table in build/fw/resumen.txt
 source chipyard/env.sh            # toolchain (riscv64-unknown-elf-*) in an interactive shell
 ```
 
 The Python tests must run from `model/` with `discover -s tests/<subdir>`; `tests/` has no `__init__.py`. A good TB run has no `FAIL` lines. The FIPS-197 vector is `69c4e0d86a7b0430d8cdb78070b4c55a`.
 
-A sim run exits 0 when firmware writes `tohost = 1`. `startup.S` spins 20M iterations after `main` to drain the UART, so every Verilator run takes many minutes even though results print early.
+A sim run exits 0 when firmware writes `tohost = 1`. `startup.S` spins `UART_DRAIN_ITERS` (default 20M) after `main` to drain the UART, which takes tens of minutes in Verilator (~1-2 k cycles/s on WSL). `FAST=1` builds with `-DUART_DRAIN_ITERS=200000`, and cycle counts are unaffected because they're measured before. `metricas/aes_acelerador_test.c` has its own 5M `delay()` and times out after printing PASS; that's expected.
+
+Reference results (verified): AXI4 accelerator CY/CYM V1 119/354, V2 110/371, V3 109/394, identical to `resultados.txt`. ISA ~4776, pure C ~146k, within 0.03% of the thesis numbers.
 
 ## Editing the hardware
 
@@ -41,6 +44,7 @@ A sim run exits 0 when firmware writes `tohost = 1`. `startup.S` spins 20M itera
 - UART boot: `python3 send_payload.py payload.elf | <sim> ... bootloader.elf`. The script takes an ELF, objcopies it itself, and writes to stdout; the simulated UART reads stdin. Payloads link with `payload.ld` (`0x80010000`).
 - **Chipyard install quirks** (handled by `setup-chipyard.sh`; don't call `build-setup.sh` directly): conda-lock needs Python 3.11; the glibc-mismatch lockfile regeneration is skipped; use minimal submodule init, because `--full` dies on gemmini's dead `ibm/rocc-software` submodule.
 - **Interrupted sim builds** can leave `chipyard/.classpath_cache/chipyard.jar` as an empty 22-byte zip ("Could not find chipyard.Generator"). `build-sim.sh` deletes it and builds firrtl with `-j1` first, to avoid a race between sbt assembly and the Generator.
+- Scripts find conda via `scripts/lib.sh` (`load_conda`), even when it isn't on PATH.
 - Peak RAM for the sim build is ~5.4 GB. Under WSL with less RAM, raise memory and swap in `.wslconfig`.
 - `chipyard/` shows `m generators/gemmini` (partially initialized, unused); ignore it.
 - Committed binaries: `tests/crypto/metricas/*` (ELFs without extension), `toolchains/.../pk_custom`, `docs/tfg_final.pdf`.

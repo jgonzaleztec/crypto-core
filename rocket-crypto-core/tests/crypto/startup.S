@@ -3,8 +3,13 @@
 _start:
     la sp, _stack_top
     call main
-    # Delay para que el UART vacie el buffer
-    li t2, 20000000
+    # Delay para que el UART vacie el buffer.
+    # 20M iteraciones por defecto; en Verilator eso son decenas de minutos.
+    # Para simular rapido: -DUART_DRAIN_ITERS=200000 (alcanza para vaciar la FIFO).
+#ifndef UART_DRAIN_ITERS
+#define UART_DRAIN_ITERS 20000000
+#endif
+    li t2, UART_DRAIN_ITERS
 _delay:
     addi t2, t2, -1
     bnez t2, _delay

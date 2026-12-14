@@ -53,10 +53,11 @@ git clone https://github.com/jgonzaleztec/crypto-core.git
 cd crypto-core
 scripts/setup-chipyard.sh          # 1-3 h: conda, toolchain RISC-V, CIRCT, precompilación Scala
 scripts/build-sim.sh               # simulador Verilator de CryptoSoCConfig
-scripts/run-fw.sh rocket-crypto-core/tests/crypto/aes_accelerator_test.c
+FAST=1 scripts/run-fw.sh rocket-crypto-core/tests/crypto/aes_accelerator_test.c
+scripts/run-tests.sh               # los 11 tests en paralelo + tabla resumen (build/fw/resumen.txt)
 ```
 
-`run-fw.sh` compila el programa con `startup.S`, lo carga en `0x80000000` y muestra la salida UART. El simulador termina con código 0 si el firmware escribe `tohost = 1` (PASS). Los detalles, la carga por UART con el bootloader y cómo agregar periféricos están en [`rocket-crypto-core/docs/README.md`](rocket-crypto-core/docs/README.md).
+`run-fw.sh` compila el programa con `startup.S`, lo carga en `0x80000000` y muestra la salida UART. El simulador termina con código 0 si el firmware escribe `tohost = 1` (PASS). `startup.S` espera 20M iteraciones al final para vaciar la UART, lo que en Verilator toma decenas de minutos; `FAST=1` (por defecto en `run-tests.sh`) la reduce a 200k sin afectar los ciclos medidos, que se toman antes con `rdcycle`. Los detalles, la carga por UART con el bootloader y cómo agregar periféricos están en [`rocket-crypto-core/docs/README.md`](rocket-crypto-core/docs/README.md).
 
 ## Resultados
 
@@ -68,6 +69,18 @@ Ciclos para cifrar un bloque AES-128 con tres vectores NIST (`rocket-crypto-core
 | Acelerador vía AXI4 | 109–119 | 354–394 |
 | ISA personalizada | ~4 780 | — |
 | C puro | ~146 000 | — |
+
+### Verificación del SoC reconstruido
+
+`scripts/run-tests.sh` sobre Chipyard `e27c6561` + rocket-chip `55bcad0f` (los forks de este proyecto), GCC 13.2, Verilator:
+
+| Implementación | V1 | V2 | V3 | vs. `resultados.txt` |
+|---|---|---|---|---|
+| Acelerador AXI4 (CY / CYM) | 119 / 354 | 110 / 371 | 109 / 394 | idéntico |
+| ISA personalizada (CY) | 4 776 | 4 776 | 4 776 | V2: −12 ciclos |
+| C puro (CY) | 145 938 | 145 848 | 146 031 | V1: −29, V2: −2 |
+
+Los 11 tests pasan (`tohost`), menos `aes_acelerador_test`, que trae su propio `delay()` de 5M iteraciones y agota el tiempo después de imprimir PASS (es el mismo código que `aes_acelerador_v2/v3`). Las diferencias de menos del 0.03 % en ISA y C puro se explican por el rocket-chip más reciente y el compilador. La variante TileLink no se volvió a medir porque `CryptoSoCConfig` usa AXI4.
 
 ## Documentación
 
