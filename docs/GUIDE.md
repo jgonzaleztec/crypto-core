@@ -30,7 +30,7 @@ cd crypto-core
 scripts/setup-chipyard.sh        # 1-3 h the first time
 ```
 
-`setup-chipyard.sh` initializes the submodule and runs Chipyard's `build-setup.sh riscv-tools` (without FireSim/FireMarshal), with three workarounds needed on Ubuntu 24.04 and recent conda versions: `conda-lock` runs under Python 3.11, the official lockfile is used as is (no regeneration for glibc 2.39), and only the minimal set of Chipyard submodules is initialized (Gemmini's `ibm/rocc-software` submodule no longer exists). The script comments explain each one.
+`setup-chipyard.sh` initializes the submodule and runs Chipyard's `build-setup.sh riscv-tools` (without FireSim/FireMarshal), with workarounds needed on Ubuntu 24.04, recent conda versions and machines without a GitHub SSH key: `conda-lock` runs under Python 3.11, the official lockfile is used as is (no regeneration for glibc 2.39), only the minimal set of Chipyard submodules is initialized (Gemmini's `ibm/rocc-software` submodule no longer exists), and `software/spec2026` is skipped (SSH-only URL, unused). The script comments explain each one.
 
 Every new shell that uses the toolchain needs:
 

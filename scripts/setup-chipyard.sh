@@ -2,8 +2,8 @@
 # Instala el submódulo chipyard/ con el toolchain RISC-V (conda + riscv-tools + CIRCT).
 # Tarda 1-3 h la primera vez. Requiere conda (Miniforge) en el PATH.
 #
-# Equivale a `./build-setup.sh riscv-tools` sin FireSim ni FireMarshal, con tres
-# arreglos que hacen falta en Ubuntu 24.04 y con un conda reciente:
+# Equivale a `./build-setup.sh riscv-tools` sin FireSim ni FireMarshal, con los
+# arreglos que hacen falta en Ubuntu 24.04, con un conda reciente o sin llave SSH:
 #  1. conda-lock 2.5.7 falla con Python >= 3.13 (usa sre_parse): su entorno se crea
 #     con Python 3.11.
 #  2. build-setup regenera los lockfiles si el glibc del sistema no es 2.34 (en
@@ -11,6 +11,8 @@
 #  3. `init-submodules --full` falla porque gemmini apunta a github.com/ibm/rocc-software,
 #     que ya no existe: se inicializan solo los submódulos mínimos (CryptoSoCConfig
 #     no usa gemmini).
+#  4. software/spec2026 (cargas SPEC para FireSim, no se usan) tiene URL SSH
+#     (git@github.com:...): falla sin llave SSH, p. ej. en CI. Se omite.
 set -eo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -48,6 +50,7 @@ source $CY/scripts/fix-open-files.sh"
 source env.sh
 
 # --- Paso 2: submódulos mínimos (sin --full) ---
+git config submodule.software/spec2026.update none
 ./scripts/init-submodules-no-riscv-tools.sh
 
 # --- Pasos 3-5, 10-11: toolchain, ctags, precompilación Scala, CIRCT, limpieza ---

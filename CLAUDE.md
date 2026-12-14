@@ -14,7 +14,9 @@ A RISC-V SoC with cryptographic acceleration (Instituto Tecnológico de Costa Ri
 | `chipyard/generators/rocket-chip` (nested submodule, fork branch `crypto`) | Upstream rocket-chip + one commit: 12 `xcry.*` instructions in `ALU.scala` and `IDecode.scala` |
 | `docs/` | `GUIDE.md` (install/usage/files), `ARCHITECTURE.md` (memory map, registers, FSM, ISA), `address_map.txt`, thesis PDF |
 
-`scripts/show-changes.sh` prints what each fork changes vs upstream. Commit messages use the conventional style, mostly in Spanish (`feat(sim): ...`, `fix(aes): ...`).
+`scripts/show-changes.sh` prints what each fork changes vs upstream.
+
+**Language:** commit messages, PR titles/descriptions, and CI files are written in **English**, in conventional style (`feat(sim): ...`, `fix(aes): ...`). Older history is in Spanish. User-facing docs (README) stay in Spanish.
 
 ## Commands
 
@@ -27,7 +29,13 @@ make -C fw [FAST=1] [tests|benchmarks|bootloader|isa-pk]   # ELFs in build/fw/{n
 FAST=1 scripts/run-fw.sh fw/tests/aes_accelerator_test.c   # compile + run one program, log in build/fw/
 scripts/run-tests.sh [prog.c ...] # fw/tests/aes_*.c + fw/benchmarks/*.c in parallel; table in build/fw/resumen.txt
 scripts/check-rtl-sync.sh [--fix] # hw/aes128/rtl vs chipyard vsrc copy
+scripts/check-results.sh          # build/fw/resumen.txt vs fw/expected.txt (exact cycles)
 ```
+
+## CI (GitHub Actions)
+
+- `.github/workflows/ci.yml` runs on every PR (~2-3 min, required for merge): `test-aes-standalone.sh`, `check-rtl-sync.sh`, and `make -C fw tests benchmarks bootloader` with apt's `gcc-riscv64-unknown-elf`. That toolchain has no libc, which is why bare-metal firmware links with `-nostdlib -lgcc`. `isa-pk/` needs libc and isn't built in CI.
+- `.github/workflows/soc.yml` runs the full flow (setup-chipyard, build-sim, 3 programs, `check-results.sh`). It runs on every PR so it can be a required check, but it skips itself unless the PR touches `chipyard`, `fw/`, `hw/aes128/rtl/`, `scripts/`, or the workflow. If a change legitimately alters cycles, update `fw/expected.txt` in the same PR.
 
 Run the Python tests from `hw/aes128/model` with `discover -s tests/<subdir>`; `tests/` has no `__init__.py`. A good TB run has no `FAIL` lines. The FIPS-197 vector is `69c4e0d86a7b0430d8cdb78070b4c55a`.
 
@@ -49,7 +57,7 @@ Reference results (verified): AXI4 accelerator CY/CYM V1 119/354, V2 110/371, V3
 - **Endianness:** AES registers are big-endian (FIPS-197), so firmware must `bswap32` each word written to KEY/DATA.
 - AES at `0x10040000`: KEY0-3 `0x00-0x0C`, DATA0-3 `0x10-0x1C`, CTRL `0x20` (start on rising edge of bit 0), STATUS `0x24` (bit 1 = data_ready), OUT0-3 `0x28-0x34`. UART at `0x10020000`.
 - UART boot: `python3 fw/bootloader/send_payload.py payload.elf | <sim> ... bootloader.elf`. The script takes an ELF, objcopies it itself, and writes to stdout; the simulated UART reads stdin. Payloads link with `fw/common/payload.ld` (`0x80010000`).
-- **Chipyard install quirks** (handled by `setup-chipyard.sh`; don't call `build-setup.sh` directly): conda-lock needs Python 3.11; the glibc-mismatch lockfile regeneration is skipped; use minimal submodule init, because `--full` dies on gemmini's dead `ibm/rocc-software` submodule.
+- **Chipyard install quirks** (handled by `setup-chipyard.sh`; don't call `build-setup.sh` directly): conda-lock needs Python 3.11; the glibc-mismatch lockfile regeneration is skipped; use minimal submodule init, because `--full` dies on gemmini's dead `ibm/rocc-software` submodule; skip `software/spec2026` (SSH-only URL, breaks CI).
 - **Interrupted sim builds** can leave `chipyard/.classpath_cache/chipyard.jar` as an empty 22-byte zip ("Could not find chipyard.Generator"). `build-sim.sh` deletes it and builds firrtl with `-j1` first.
 - Scripts find conda via `scripts/lib.sh` (`load_conda`), even when it isn't on PATH. Peak RAM for the sim build is ~5.4 GB; under WSL, raise memory and swap in `.wslconfig`.
 - `chipyard/` shows `m generators/gemmini` (partially initialized, unused); ignore it.
