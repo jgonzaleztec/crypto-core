@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Genera el RTL y compila el simulador Verilator de CryptoSoCConfig.
-# Uso: scripts/build-sim.sh            (variables: CONFIG=CryptoSoCConfig, JOBS=2)
-# Resultado: chipyard/sims/verilator/simulator-chipyard.harness-$CONFIG
-# Memoria pico observada: ~5.4 GB.
+# Generates the RTL and builds the Verilator simulator for CryptoSoCConfig.
+# Usage: scripts/build-sim.sh          (env: CONFIG=CryptoSoCConfig, JOBS=2)
+# Output: chipyard/sims/verilator/simulator-chipyard.harness-$CONFIG
+# Observed peak memory: ~5.4 GB.
 set -eo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -14,19 +14,19 @@ source "$ROOT/scripts/lib.sh"
 load_conda
 source env.sh
 
-# Si una compilación anterior se interrumpió mientras sbt empaquetaba, el jar
-# queda vacío (22 bytes) y make lo da por bueno: "Could not find chipyard.Generator".
+# If a previous build was interrupted while sbt was packaging, the jar is left
+# empty (22 bytes) and make treats it as up to date: "Could not find chipyard.Generator".
 JAR=.classpath_cache/chipyard.jar
 if [ -f "$JAR" ] && [ "$(stat -c %s "$JAR")" -lt 1000000 ]; then
-    echo "Borrando $JAR incompleto"
+    echo "Removing incomplete $JAR"
     rm -f "$JAR" .classpath_cache/zipfstmp*.tmp
 fi
 
 cd sims/verilator
-# El jar y el FIRRTL se generan en serie: con -jN, make puede lanzar el Generator
-# mientras sbt todavía escribe el jar.
+# Build the jar and FIRRTL serially: with -jN, make may start the Generator while
+# sbt is still writing the jar.
 make -j1 CONFIG="$CONFIG" firrtl
 make -j"$JOBS" CONFIG="$CONFIG"
 
 echo
-echo "Simulador: $PWD/simulator-chipyard.harness-$CONFIG"
+echo "Simulator: $PWD/simulator-chipyard.harness-$CONFIG"

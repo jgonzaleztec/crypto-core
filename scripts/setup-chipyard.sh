@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Instala el submódulo chipyard/ con el toolchain RISC-V (conda + riscv-tools + CIRCT).
-# Tarda 1-3 h la primera vez. Requiere conda (Miniforge) en el PATH.
+# Sets up the chipyard/ submodule with the RISC-V toolchain (conda + riscv-tools + CIRCT).
+# Takes 1-3 h the first time. Needs conda (Miniforge); see scripts/lib.sh.
 #
-# Equivale a `./build-setup.sh riscv-tools` sin FireSim ni FireMarshal, con los
-# arreglos que hacen falta en Ubuntu 24.04, con un conda reciente o sin llave SSH:
-#  1. conda-lock 2.5.7 falla con Python >= 3.13 (usa sre_parse): su entorno se crea
-#     con Python 3.11.
-#  2. build-setup regenera los lockfiles si el glibc del sistema no es 2.34 (en
-#     24.04 es 2.39), lo cual es lento y frágil: se usa el lockfile oficial tal cual.
-#  3. `init-submodules --full` falla porque gemmini apunta a github.com/ibm/rocc-software,
-#     que ya no existe: se inicializan solo los submódulos mínimos (CryptoSoCConfig
-#     no usa gemmini).
-#  4. software/spec2026 (cargas SPEC para FireSim, no se usan) tiene URL SSH
-#     (git@github.com:...): falla sin llave SSH, p. ej. en CI. Se omite.
+# Equivalent to `./build-setup.sh riscv-tools` without FireSim/FireMarshal, plus the
+# workarounds needed on Ubuntu 24.04, with recent conda, or without a GitHub SSH key:
+#  1. conda-lock 2.5.7 breaks on Python >= 3.13 (it uses sre_parse), so its
+#     environment is created with Python 3.11.
+#  2. build-setup regenerates the lockfiles when the system glibc isn't 2.34 (24.04
+#     has 2.39), which is slow and fragile: the official lockfile is used as is.
+#  3. `init-submodules --full` fails because gemmini points to github.com/ibm/rocc-software,
+#     which no longer exists: only the minimal submodules are initialized
+#     (CryptoSoCConfig doesn't use gemmini).
+#  4. software/spec2026 (SPEC workloads for FireSim, unused) has an SSH URL
+#     (git@github.com:...) that fails without an SSH key, e.g. in CI. It is skipped.
 set -eo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -25,7 +25,7 @@ git -C "$ROOT" submodule update --init chipyard
 cd "$CY"
 git submodule update --init generators/rocket-chip
 
-# --- Paso 1 de build-setup, hecho a mano ---
+# --- build-setup step 1, done by hand ---
 if [ ! -d .conda-env ]; then
     rm -rf .conda-lock-env
     conda create -y -q -p ./.conda-lock-env -c conda-forge python=3.11 conda-lock=2.5.7
@@ -49,12 +49,12 @@ source $CY/scripts/fix-open-files.sh"
 
 source env.sh
 
-# --- Paso 2: submódulos mínimos (sin --full) ---
+# --- Step 2: minimal submodules (no --full) ---
 git config submodule.software/spec2026.update none
 ./scripts/init-submodules-no-riscv-tools.sh
 
-# --- Pasos 3-5, 10-11: toolchain, ctags, precompilación Scala, CIRCT, limpieza ---
+# --- Steps 3-5, 10-11: toolchain, ctags, Scala precompile, CIRCT, cleanup ---
 ./build-setup.sh riscv-tools -s 1 -s 2 -s 6 -s 7 -s 8 -s 9
 
 echo
-echo "Chipyard listo. Siguiente paso: scripts/build-sim.sh"
+echo "Chipyard is ready. Next step: scripts/build-sim.sh"

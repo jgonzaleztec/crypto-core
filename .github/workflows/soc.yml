@@ -76,7 +76,7 @@ jobs:
         run: |
           JOBS=4 TIMEOUT=2700 scripts/run-tests.sh \
             fw/tests/aes_accelerator_test.c fw/benchmarks/aes_isa_v1.c fw/benchmarks/aes_acelerador_v2.c || true
-          cat build/fw/resumen.txt >> "$GITHUB_STEP_SUMMARY"
+          cat build/fw/summary.txt >> "$GITHUB_STEP_SUMMARY"
 
       - name: Compare with expected results
         if: steps.changes.outputs.run == 'true'
@@ -90,7 +90,7 @@ jobs:
           path: |
             build/fw/*.log
             build/fw/*.run
-            build/fw/resumen.txt
+            build/fw/summary.txt
             chipyard/sims/verilator/generated-src/*/*.chisel.log
             chipyard/sims/verilator/generated-src/*/*.dts
           if-no-files-found: ignore

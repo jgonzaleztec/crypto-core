@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Corre la batería de firmware en el simulador y resume PASS/FAIL y ciclos.
-# Uso: scripts/run-tests.sh [prog.c ...]   (variables: JOBS=4, FAST=1, TIMEOUT=1800)
-# Sin argumentos corre fw/tests/aes_*.c y fw/benchmarks/*.c (11 programas).
-# Requiere scripts/build-sim.sh. Salidas en build/fw/<test>.{elf,log}; resumen en build/fw/resumen.txt.
+# Runs the firmware suite on the simulator and summarizes PASS/FAIL and cycles.
+# Usage: scripts/run-tests.sh [prog.c ...]   (env: JOBS=4, FAST=1, TIMEOUT=1800)
+# Without arguments it runs fw/tests/aes_*.c and fw/benchmarks/*.c (11 programs).
+# Needs scripts/build-sim.sh. Output in build/fw/<test>.{elf,log}; summary in build/fw/summary.txt.
 #
-# Con FAST=1 (por defecto) startup.S espera 200k iteraciones en vez de 20M; cada test
-# tarda unos 3-10 min en Verilator. aes_acelerador_test tiene además su propio delay()
-# de 5M iteraciones y suele agotar el TIMEOUT: su resultado se lee igual en la UART.
+# With FAST=1 (default) startup.S spins 200k iterations instead of 20M; each test takes
+# about 3-10 min in Verilator. aes_acelerador_test also has its own 5M-iteration delay()
+# and usually hits TIMEOUT; its result is still readable in the UART log.
 set -eo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -28,7 +28,7 @@ export -f run_one
 printf '%s\n' "${TESTS[@]}" | xargs -P "$JOBS" -I{} bash -c 'run_one {}' > "$OUT/rc.txt"
 
 {
-    printf '%-22s %-8s %-6s %s\n' TEST TOHOST UART "CICLOS"
+    printf '%-22s %-8s %-6s %s\n' TEST TOHOST UART CYCLES
     for src in "${TESTS[@]}"; do
         n=$(basename "$src" .c)
         rc=$(awk -v n="$n" '$2==n{print $1}' "$OUT/rc.txt")
@@ -39,6 +39,6 @@ printf '%s\n' "${TESTS[@]}" | xargs -P "$JOBS" -I{} bash -c 'run_one {}' > "$OUT
         cy=$(grep -iE '^(cy|cym):' <<<"$txt" | tr '\n' ' ' || true)
         printf '%-22s %-8s %-6s %s\n' "$n" "$th" "$uart" "$cy"
     done
-} | tee "$OUT/resumen.txt"
+} | tee "$OUT/summary.txt"
 
-! grep -qE ' (FAIL|FAIL\([0-9]+\)) ' "$OUT/resumen.txt"
+! grep -qE ' (FAIL|FAIL\([0-9]+\)) ' "$OUT/summary.txt"

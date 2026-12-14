@@ -233,7 +233,7 @@ The quickest way is `scripts/run-fw.sh`, which compiles the program together wit
 FAST=1 scripts/run-fw.sh fw/tests/aes_accelerator_test.c
 # ELF and UART output in build/fw/aes_accelerator_test.{elf,log}
 
-scripts/run-tests.sh            # all 11 tests, 4 in parallel; summary in build/fw/resumen.txt
+scripts/run-tests.sh            # all 11 tests, 4 in parallel; summary in build/fw/summary.txt
 ```
 
 `FAST=1` compiles `startup.S` with `-DUART_DRAIN_ITERS=200000` instead of the default 20M-iteration UART drain delay, which brings each run down from tens of minutes to a few minutes in Verilator. The delay runs after `main` returns, so the cycle counts measured with `rdcycle` are unaffected. `run-tests.sh` uses `FAST=1` by default.
