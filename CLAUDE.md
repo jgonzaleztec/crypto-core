@@ -10,8 +10,9 @@ A RISC-V SoC with cryptographic acceleration (Instituto Tecnológico de Costa Ri
 |---|---|
 | `hw/aes128/` | AES-128 accelerator: `rtl/` (canonical SystemVerilog), `tb/` (iverilog testbenches), `model/` (Python reference + unittest) |
 | `fw/` | All firmware. `common/` (startup.S, linker scripts), `tests/`, `benchmarks/`, `bootloader/`, `ci/` (functional CI tests, `<test>.c` + `<test>.sh`), `isa-pk/` (printf tests on the proxy kernel, plus `pk/` with the patched `pk.c` and the `pk_custom` binary) |
-| `chipyard/` (submodule, fork branch `crypto-core`) | Upstream Chipyard + one commit: `CryptoSoCConfig`, `AES128Accelerator.scala` (TL/AXI4 wrappers around the SV BlackBox), `CanHavePeripheryAES128` in `DigitalTop.scala`, and a copy of the RTL in `generators/chipyard/src/main/resources/vsrc/` |
+| `chipyard/` (submodule, fork branch `crypto-core`) | Upstream Chipyard + a few commits: `CryptoSoCConfig` and `CryptoSoCFPGAConfig` (128 KB L2, for the FPGA), `AES128Accelerator.scala` (TL/AXI4 wrappers around the SV BlackBox), `CanHavePeripheryAES128` in `DigitalTop.scala`, and a copy of the RTL in `generators/chipyard/src/main/resources/vsrc/` |
 | `chipyard/generators/rocket-chip` (nested submodule, fork branch `crypto`) | Upstream rocket-chip + one commit: 12 `xcry.*` instructions in `ALU.scala` and `IDecode.scala` |
+| `fpga/de10-standard/` | Quartus port to the DE10-Standard (Cyclone V 5CSXFC6, 35 MHz): AES + Nios V/m test at the top, the full SoC (`CryptoSoCFPGAConfig`, ChipTop unchanged + board RTL) in `rocket/`. Each has its own README and `scripts/` |
 | `docs/` | `GUIDE.md` (install/usage/files), `ARCHITECTURE.md` (memory map, registers, FSM, ISA), `address_map.txt`, thesis PDF |
 
 `scripts/show-changes.sh` prints what each fork changes vs upstream.
@@ -32,6 +33,7 @@ FAST=1 scripts/run-fw.sh fw/tests/aes_accelerator_test.c   # compile + run one p
 scripts/run-tests.sh [prog.c ...] # fw/tests/aes_*.c + fw/benchmarks/*.c in parallel; table in build/fw/summary.txt
 scripts/check-rtl-sync.sh [--fix] # hw/aes128/rtl vs chipyard vsrc copy
 scripts/run-sim-tests.sh [test ...]  # CI tests fw/ci/*.sh one by one + summary (needs make -C fw ci)
+fpga/de10-standard/rocket/scripts/{gen-rtl,build-sw,build-hw,program}.sh  # SoC on the DE10-Standard (see its README)
 scripts/pack-sim.sh [dir]         # simulator + conda libs (RPATH=$ORIGIN/lib) + fw/ci ELFs, for the CI sim job
 ```
 
@@ -66,5 +68,6 @@ Reference results (verified): AXI4 accelerator CY/CYM V1 119/354, V2 110/371, V3
 - **Chipyard install quirks** (handled by `setup-chipyard.sh`; don't call `build-setup.sh` directly): conda-lock needs Python 3.11; the glibc-mismatch lockfile regeneration is skipped; use minimal submodule init, because `--full` dies on gemmini's dead `ibm/rocc-software` submodule; skip `software/spec2026` (SSH-only URL, breaks CI).
 - **Interrupted sim builds** can leave `chipyard/.classpath_cache/chipyard.jar` as an empty 22-byte zip ("Could not find chipyard.Generator"). `build-sim.sh` deletes it and builds firrtl with `-j1` first.
 - Scripts find conda via `scripts/lib.sh` (`load_conda`): `CONDA_ROOT` (install directory), else `conda` on PATH, else `CONDA_EXE`. Without `conda init`, set `CONDA_ROOT` in the shell profile; CI sets it in `soc.yml`. Peak RAM for the sim build is ~5.4 GB; under WSL, raise memory and swap in `.wslconfig`.
+- **FPGA (`fpga/de10-standard/rocket/`):** Quartus infers block RAM for `axi4_ram` only with the byte enables unrolled (a `for` loop silently gives flip-flops), and `--update_mif` ignores `$readmemh`, so synthesis initializes it from a `.mif` (`ram_init_file`). The firmware must set the UART divisor for 35 MHz. `gen-rtl.sh` and `build-sw.sh` set `PYTHONNOUSERSITE=1`, because Python packages in `~/.local` break Chipyard's conda environment.
 - `chipyard/` shows `m generators/gemmini` (partially initialized, unused); ignore it.
 - Old development branches are archived as tags `archive/*` (the branches were deleted); they use the old layout (`riscv-aes-mmio/`, `rocket-crypto-core/`). `archive/riscv-aes-mmio` has 2 commits not in `main`. All three repos delete PR head branches on merge, and the forks' default branches are `crypto-core` (chipyard) and `crypto` (rocket-chip).

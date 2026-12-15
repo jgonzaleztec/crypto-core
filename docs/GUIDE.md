@@ -60,6 +60,7 @@ The generated memory map and device tree are in `chipyard/sims/verilator/generat
 | File | Description |
 |---|---|
 | `chipyard/generators/chipyard/src/main/scala/config/CryptoSoCConfig.scala` | Top-level SoC configuration class. Selects the Rocket Core variant, enables the AES peripheral via `WithAES128`, and sets the default MMIO port. |
+| `CryptoSoCFPGAConfig` (same file) | `CryptoSoCConfig` with a 128 KB L2 instead of the default 512 KB, so it fits the DE10-Standard's block RAM. Used by `fpga/de10-standard/rocket/` (see its README for the board flow). |
 | `chipyard/generators/chipyard/src/main/scala/config/AES128Accelerator.scala` | Full Chisel definition of the AES-128 peripheral. Contains the AXI4 wrapper (`AES128AXI4`), the TileLink wrapper (`AES128TL`), the `CanHavePeripheryAES128` trait for SoC integration, and the `WithAES128` config fragment. |
 
 ### Hardware sources (SystemVerilog)
