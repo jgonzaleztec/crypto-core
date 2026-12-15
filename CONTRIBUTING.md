@@ -18,7 +18,7 @@ A change to a fork takes two pull requests. First open one in the fork against i
 
 ## Branches
 
-`main` is protected: it changes only through pull requests, it cannot be force-pushed or deleted, the CI checks must pass before merging, and only the repository owner can merge.
+`main` is protected: it changes only through pull requests, it cannot be force-pushed or deleted, and the CI checks must pass before merging. By convention, only the repository owner merges into it.
 
 Work on a feature branch created from an up-to-date `main`. Name it `<type>/<short-description>`, in English and kebab-case, with the same types as commits:
 
@@ -64,7 +64,7 @@ Older history is in Spanish. Everything new (commits, PRs, code comments, docs) 
 2. Describe the change in two sections:
    - **Summary**: what changes and why, with links to related issues or fork PRs.
    - **Test plan**: what you ran locally and its result, as a checklist.
-3. **Only the repository owner merges** into `main`; collaborators can open, review and approve PRs but not merge them. A review from someone other than the author is welcome but not required: the reviewer checks that the change does what it says, that tests cover it, and that the docs are up to date. Answer every comment, with a change or with a reply, before merging.
+3. **Only the repository owner merges** into `main`. This is a convention, not enforced by GitHub: collaborators can open, review and approve PRs, but leave the merge to the owner. Merging into other branches is up to whoever works on them. A review from someone other than the author is welcome but not required: the reviewer checks that the change does what it says, that tests cover it, and that the docs are up to date. Answer every comment, with a change or with a reply, before merging.
 4. The CI must be green (see below). If a check fails, fix it in the same branch; don't merge around it.
 5. Merge with a merge commit (the default "Create a merge commit" button), so the branch's commits stay in the history.
 
