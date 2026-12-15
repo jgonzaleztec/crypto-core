@@ -50,6 +50,7 @@ Reference results (verified): AXI4 accelerator CY/CYM V1 119/354, V2 110/371, V3
 
 ## Editing
 
+- **No absolute paths, ever,** in anything tracked: scripts, Makefiles, Quartus/Platform Designer files, docs, code. Repo paths are relative to the script (`HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"`, then `$HERE/..`) or to the project file (`../gen/...` in a `.qsf`). External tools come from environment variables or the `PATH` (`ALTERA_ROOT`/`QSYS_ROOTDIR`, conda via `scripts/lib.sh`), never from a hard-coded install location. Generated files may contain absolute paths, which is one more reason not to commit them.
 - **Hardware (Chisel):** a change in `chipyard/` or its rocket-chip is a commit in that fork (branch `crypto-core` / `crypto`, then push). Afterwards, update the submodule pointer here, and for rocket-chip also in chipyard.
 - **AES RTL:** edit `hw/aes128/rtl/`, then `scripts/check-rtl-sync.sh --fix` and commit the copy in the chipyard fork. The two copies must be byte-identical.
 - FSM logic is duplicated in `AES128TL` and `AES128AXI4`, so keep both in sync. `WithAES128(useAXI4, useBlackBox)` selects the bus.
@@ -64,6 +65,6 @@ Reference results (verified): AXI4 accelerator CY/CYM V1 119/354, V2 110/371, V3
 - UART boot: `python3 fw/bootloader/send_payload.py payload.elf | <sim> ... bootloader.elf`. The script takes an ELF, objcopies it itself, and writes to stdout; the simulated UART reads stdin. Payloads link with `fw/common/payload.ld` (`0x80010000`).
 - **Chipyard install quirks** (handled by `setup-chipyard.sh`; don't call `build-setup.sh` directly): conda-lock needs Python 3.11; the glibc-mismatch lockfile regeneration is skipped; use minimal submodule init, because `--full` dies on gemmini's dead `ibm/rocc-software` submodule; skip `software/spec2026` (SSH-only URL, breaks CI).
 - **Interrupted sim builds** can leave `chipyard/.classpath_cache/chipyard.jar` as an empty 22-byte zip ("Could not find chipyard.Generator"). `build-sim.sh` deletes it and builds firrtl with `-j1` first.
-- Scripts find conda via `scripts/lib.sh` (`load_conda`), even when it isn't on PATH. Peak RAM for the sim build is ~5.4 GB; under WSL, raise memory and swap in `.wslconfig`.
+- Scripts find conda via `scripts/lib.sh` (`load_conda`): `CONDA_ROOT` (install directory), else `conda` on PATH, else `CONDA_EXE`. Without `conda init`, set `CONDA_ROOT` in the shell profile; CI sets it in `soc.yml`. Peak RAM for the sim build is ~5.4 GB; under WSL, raise memory and swap in `.wslconfig`.
 - `chipyard/` shows `m generators/gemmini` (partially initialized, unused); ignore it.
 - Old development branches are archived as tags `archive/*` (the branches were deleted); they use the old layout (`riscv-aes-mmio/`, `rocket-crypto-core/`). `archive/riscv-aes-mmio` has 2 commits not in `main`. All three repos delete PR head branches on merge, and the forks' default branches are `crypto-core` (chipyard) and `crypto` (rocket-chip).

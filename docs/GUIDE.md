@@ -20,7 +20,7 @@ Chipyard is included as a git submodule (`chipyard/`, branch `crypto-core` of
 change this project needs, and its `generators/rocket-chip` submodule points to
 [jgonzaleztec/rocket-chip](https://github.com/jgonzaleztec/rocket-chip) (branch `crypto`, custom ISA). Nothing has to be copied by hand.
 
-**Prerequisites:** Ubuntu 22.04/24.04 (or WSL2), `git`, `conda` ([Miniforge](https://github.com/conda-forge/miniforge)), ~40 GB of disk and ≥ 6 GB of RAM (plus swap; the peak observed while building the simulator is 5.4 GB).
+**Prerequisites:** Ubuntu 22.04/24.04 (or WSL2), `git`, `conda` ([Miniforge](https://github.com/conda-forge/miniforge)), ~40 GB of disk and ≥ 6 GB of RAM (plus swap; the peak observed while building the simulator is 5.4 GB). The scripts find conda through `CONDA_ROOT` (the Miniforge install directory), `conda` on the `PATH`, or `CONDA_EXE`; without `conda init`, add `export CONDA_ROOT=<miniforge prefix>` to your shell profile.
 
 ### Step 1 — Clone and install Chipyard
 

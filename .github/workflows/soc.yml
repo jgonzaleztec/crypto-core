@@ -56,6 +56,7 @@ jobs:
         run: |
           curl -fsSL -o /tmp/Miniforge3.sh https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh
           bash /tmp/Miniforge3.sh -b -p "$HOME/miniforge3"
+          echo "CONDA_ROOT=$HOME/miniforge3" >> "$GITHUB_ENV"
           sudo apt-get update -q && sudo apt-get install -y -q patchelf
 
       # Check out the submodule before restoring the cache: the cache restores

@@ -50,7 +50,7 @@ scripts/test-aes-standalone.sh     # 35 Python tests + 7 RTL testbenches
 
 ## Full SoC on Chipyard
 
-Requires Ubuntu 22.04/24.04 (or WSL2), [Miniforge](https://github.com/conda-forge/miniforge), about 40 GB of disk and at least 6 GB of RAM plus swap.
+Requires Ubuntu 22.04/24.04 (or WSL2), [Miniforge](https://github.com/conda-forge/miniforge), about 40 GB of disk and at least 6 GB of RAM plus swap. If you didn't run `conda init`, set `CONDA_ROOT` to the Miniforge install directory.
 
 ```bash
 git clone https://github.com/jgonzaleztec/crypto-core.git
