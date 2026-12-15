@@ -1,0 +1,53 @@
+# CodeRabbit configuration: automated first-pass review of pull requests.
+# Reference: https://docs.coderabbit.ai/reference/configuration
+# It complements, and doesn't replace, the human approval required by CONTRIBUTING.md.
+# This repo is on CodeRabbit's open-source plan; while it has fewer than 10 stars,
+# request a review by commenting "@coderabbitai review" on the PR.
+language: en-US
+
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!docs/tfg_final.pdf"
+    - "!fw/isa-pk/pk/pk_custom"
+  path_instructions:
+    - path: "**"
+      instructions: |
+        Follow CONTRIBUTING.md and CLAUDE.md. New text (code comments, docs, commit
+        and PR messages) must be in English. If the change affects how things are
+        built, run or organized, README.md, CLAUDE.md and docs/GUIDE.md must be
+        updated in the same PR.
+    - path: "fw/{tests,benchmarks,bootloader,isa-pk}/**"
+      instructions: |
+        Original firmware from the thesis. Its Spanish comments and UART strings are
+        intentional. The benchmarks must stay unchanged so their cycle counts remain
+        comparable with the thesis: flag any change that could alter the measured code.
+    - path: "fw/ci/**"
+      instructions: |
+        Functional CI tests. Each <test>.c needs a matching <test>.sh. Tests must check
+        results with CHECK(n, cond) from ci.h, report only through tohost (no UART,
+        except uart_boot), and must not check cycle counts. Check numbers should be
+        unique within a test so a failure points to one line.
+    - path: "hw/aes128/rtl/**"
+      instructions: |
+        Canonical AES-128 RTL (SystemVerilog). The Chipyard fork keeps a copy that must
+        match (scripts/check-rtl-sync.sh). Look for latches, width mismatches, missing
+        resets and changes to the register map in docs/ARCHITECTURE.md.
+    - path: "scripts/**"
+      instructions: |
+        Bash scripts. They must work from any directory (paths relative to the repo
+        root), fail clearly when a prerequisite is missing, and not hard-code user paths.
+    - path: ".github/workflows/**"
+      instructions: |
+        Never use pull_request_target or expose secrets to pull requests from forks.
+        Steps of the SoC workflow must keep the "run == 'true'" skip logic so the jobs
+        can stay required checks.
+
+chat:
+  auto_reply: true

@@ -68,6 +68,8 @@ Older history is in Spanish. Everything new (commits, PRs, code comments, docs) 
 4. The CI must be green (see below). If a check fails, fix it in the same branch; don't merge around it.
 5. Merge with a merge commit (the default "Create a merge commit" button), so the branch's commits stay in the history.
 
+[CodeRabbit](https://www.coderabbit.ai) gives PRs an automated first-pass review, configured in `.coderabbit.yaml`. While the repo has fewer than 10 stars, ask for it by commenting `@coderabbitai review` on the PR. Treat its comments like any other review comment, but it doesn't count as the required human approval.
+
 Keep PRs small enough to review in one sitting. A large change is easier to review as several PRs, each building on the previous one.
 
 ### Keep the docs current
