@@ -117,14 +117,16 @@ The CI tests in `fw/ci/` are functional: AES ciphertexts from the accelerator an
 
 Branches, commit conventions, pull requests and reviews are described in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-## Legacy branches
+## Archived work
 
-| Branch | Contents |
+Earlier development branches were archived as tags. Check one out with `git checkout archive/<name>` (`git fetch --tags` first if needed).
+
+| Tag | Contents |
 |---|---|
-| `develop` | State before the accelerator was integrated into Chipyard. |
-| `feature/riscv-aes-mmio` | Standalone accelerator, plus a test SoC with an external RISC-V core (submodule `modules/RISC-V-Processor`) and an image-encryption demo (`image_aes_demo.py`) that are **not** in `main`. |
-| `feature/rocket-crypto-core` | Custom cryptographic ISA extensions on Rocket Core (CE-1114). |
-| `feature/tfg-aes-accelerator` | Accelerator integration over TileLink/AXI4 (OE2). |
-| `feature/tfg-oe3-firmware` | Verification firmware, bootloader and metrics (OE3). |
+| `archive/develop` | State before the accelerator was integrated into Chipyard. |
+| `archive/riscv-aes-mmio` | Standalone accelerator, plus a test SoC with an external RISC-V core (submodule `modules/RISC-V-Processor`) and an image-encryption demo (`image_aes_demo.py`) that are **not** in `main`. |
+| `archive/rocket-crypto-core` | Custom cryptographic ISA extensions on Rocket Core (CE-1114). |
+| `archive/tfg-aes-accelerator` | Accelerator integration over TileLink/AXI4 (OE2). |
+| `archive/tfg-oe3-firmware` | Verification firmware, bootloader and metrics (OE3). |
 
-These branches use the old layout (`riscv-aes-mmio/`, `rocket-crypto-core/`).
+They use the old layout (`riscv-aes-mmio/`, `rocket-crypto-core/`).

@@ -66,4 +66,4 @@ Reference results (verified): AXI4 accelerator CY/CYM V1 119/354, V2 110/371, V3
 - **Interrupted sim builds** can leave `chipyard/.classpath_cache/chipyard.jar` as an empty 22-byte zip ("Could not find chipyard.Generator"). `build-sim.sh` deletes it and builds firrtl with `-j1` first.
 - Scripts find conda via `scripts/lib.sh` (`load_conda`), even when it isn't on PATH. Peak RAM for the sim build is ~5.4 GB; under WSL, raise memory and swap in `.wslconfig`.
 - `chipyard/` shows `m generators/gemmini` (partially initialized, unused); ignore it.
-- Legacy branches (`develop`, `feature/*`) use the old layout (`riscv-aes-mmio/`, `rocket-crypto-core/`).
+- Old development branches are archived as tags `archive/*` (the branches were deleted); they use the old layout (`riscv-aes-mmio/`, `rocket-crypto-core/`). `archive/riscv-aes-mmio` has 2 commits not in `main`. All three repos delete PR head branches on merge, and the forks' default branches are `crypto-core` (chipyard) and `crypto` (rocket-chip).
