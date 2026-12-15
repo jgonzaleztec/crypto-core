@@ -58,10 +58,14 @@ jobs:
           bash /tmp/Miniforge3.sh -b -p "$HOME/miniforge3"
           sudo apt-get update -q && sudo apt-get install -y -q patchelf
 
-      - name: Chipyard submodule commit
+      # Check out the submodule before restoring the cache: the cache restores
+      # chipyard/.conda-env, and git can't clone into a non-empty chipyard/.
+      - name: Check out Chipyard submodule
         if: steps.changes.outputs.run == 'true'
         id: cy
-        run: echo "sha=$(git rev-parse HEAD:chipyard)" >> "$GITHUB_OUTPUT"
+        run: |
+          git submodule update --init chipyard
+          echo "sha=$(git rev-parse HEAD:chipyard)" >> "$GITHUB_OUTPUT"
 
       - name: Cache conda environment
         if: steps.changes.outputs.run == 'true'
