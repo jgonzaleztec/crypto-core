@@ -139,4 +139,5 @@ jobs:
 
       - name: Skipped
         if: needs.build.outputs.run != 'true'
-        run: echo "No hardware/firmware changes: nothing to simulate." >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "No hardware/firmware changes: nothing to simulate." >> "$GITHUB_STEP_SUMMARY"
