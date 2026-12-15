@@ -106,7 +106,7 @@ All programs pass (`tohost`), except `aes_acelerador_test`. That one has its own
 
 ## CI
 
-Every PR runs on GitHub Actions, and all five jobs below must pass before merging. Only the repository owner merges into `main`:
+Every PR runs on GitHub Actions, and all five jobs below must pass before merging. By convention, only the repository owner merges into `main`:
 
 - **CI** (a few minutes): AES model and testbenches, RTL sync with Chipyard, and a build of all bare-metal firmware.
 - **SoC**, in two jobs. *Build SoC simulator* (about 1 h) installs Chipyard, builds the simulator and the CI firmware, and packages them. *Simulate firmware* (a few minutes) runs the tests in `fw/ci/` one by one and prints a summary. The full flow only runs when the PR touches `chipyard`, `fw/`, `hw/aes128/rtl/` or `scripts/`; otherwise both jobs pass right away.
