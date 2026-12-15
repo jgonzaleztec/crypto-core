@@ -1,8 +1,8 @@
 # CodeRabbit configuration: automated first-pass review of pull requests.
 # Reference: https://docs.coderabbit.ai/reference/configuration
 # It complements, and doesn't replace, the human approval required by CONTRIBUTING.md.
-# This repo is on CodeRabbit's open-source plan; while it has fewer than 10 stars,
-# request a review by commenting "@coderabbitai review" on the PR.
+# This repo is on CodeRabbit's free open-source plan. It reviews every non-draft PR
+# automatically; comment "@coderabbitai review" to request another pass.
 language: en-US
 
 reviews:
