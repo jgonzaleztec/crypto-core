@@ -12,7 +12,7 @@ A RISC-V SoC with cryptographic acceleration (Instituto Tecnológico de Costa Ri
 | `fw/` | All firmware. `common/` (startup.S, linker scripts), `tests/`, `benchmarks/`, `bootloader/`, `ci/` (functional CI tests, `<test>.c` + `<test>.sh`), `isa-pk/` (printf tests on the proxy kernel, plus `pk/` with the patched `pk.c` and the `pk_custom` binary) |
 | `chipyard/` (submodule, fork branch `crypto-core`) | Upstream Chipyard + a few commits: `CryptoSoCConfig` and `CryptoSoCFPGAConfig` (128 KB L2, for the FPGA), `AES128Accelerator.scala` (TL/AXI4 wrappers around the SV BlackBox), `CanHavePeripheryAES128` in `DigitalTop.scala`, and a copy of the RTL in `generators/chipyard/src/main/resources/vsrc/` |
 | `chipyard/generators/rocket-chip` (nested submodule, fork branch `crypto`) | Upstream rocket-chip + one commit: 12 `xcry.*` instructions in `ALU.scala` and `IDecode.scala` |
-| `fpga/de10-standard/` | Quartus port to the DE10-Standard (Cyclone V 5CSXFC6, 35 MHz): AES + Nios V/m test at the top, the full SoC (`CryptoSoCFPGAConfig`, ChipTop unchanged + board RTL) in `rocket/`. Each has its own README and `scripts/` |
+| `fpga/de10-standard/` | Quartus port to the DE10-Standard (Cyclone V 5CSXFC6, 35 MHz): the full SoC in `rocket/` (`CryptoSoCFPGAConfig`, ChipTop unchanged + board RTL; the Rocket drives the AES), and a standalone accelerator test driven by a Nios V/m at the top. Each has its own README and `scripts/` |
 | `docs/` | `GUIDE.md` (install/usage/files), `ARCHITECTURE.md` (memory map, registers, FSM, ISA), `address_map.txt`, thesis PDF |
 
 `scripts/show-changes.sh` prints what each fork changes vs upstream.

@@ -23,7 +23,7 @@ crypto-core/
 │   └── isa-pk/           Instruction tests using printf on the proxy kernel (pk/)
 ├── chipyard/             Submodule: Chipyard fork (branch crypto-core)
 │   └── generators/rocket-chip/   Submodule: rocket-chip fork (branch crypto)
-├── fpga/de10-standard/   FPGA port: AES + Nios V test, and the full SoC in rocket/
+├── fpga/de10-standard/   FPGA port: the full SoC (rocket/) and a Nios V accelerator test
 ├── docs/                 GUIDE.md (technical guide), ARCHITECTURE.md, address_map.txt, tfg_final.pdf
 └── scripts/              Setup, simulation, testing and utilities
 ```
@@ -72,8 +72,8 @@ To only build the firmware: `source chipyard/env.sh && make -C fw` (ELFs go to `
 
 [`fpga/de10-standard/`](fpga/de10-standard/) runs the design on a Terasic DE10-Standard (Cyclone V SX `5CSXFC6D6F31C6`) at 35 MHz, with Quartus Prime Lite:
 
-- The AES accelerator alone, driven by a Nios V/m from Platform Designer (13% of the device).
-- The full SoC in [`rocket/`](fpga/de10-standard/rocket/): `CryptoSoCFPGAConfig`, which is `CryptoSoCConfig` with a 128 KB L2 instead of 512 KB, on 88% of the ALMs and 73% of the block RAM. Chipyard's `ChipTop` is used unchanged; on-chip RAM, a PLL and a UART-to-JTAG bridge replace the simulation harness.
+- The full SoC in [`rocket/`](fpga/de10-standard/rocket/): `CryptoSoCFPGAConfig`, which is `CryptoSoCConfig` with a 128 KB L2 instead of 512 KB, on 88% of the ALMs and 73% of the block RAM. Chipyard's `ChipTop` is used unchanged, so the Rocket drives the AES at `0x10040000` exactly as in simulation; on-chip RAM, a PLL and a UART-to-JTAG bridge replace the simulation harness.
+- A quick test of the accelerator alone, driven by a Nios V/m from Platform Designer (13% of the device, Quartus only).
 
 Both pass the FIPS-197 vectors and 1000 random vectors on the board. The AES key schedule limits Fmax to ~38 MHz ([#13](https://github.com/jgonzaleztec/crypto-core/issues/13)).
 

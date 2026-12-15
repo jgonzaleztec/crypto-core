@@ -1,16 +1,20 @@
-# AES-128 accelerator on the DE10-Standard
+# crypto-core on the DE10-Standard
 
-Runs the AES-128 accelerator from `hw/aes128/rtl/` (unchanged) on a Terasic
-DE10-Standard (Cyclone V SX `5CSXFC6D6F31C6`), driven by a Nios V/m soft core.
-The flow follows the one used in the TEC hardware-security and embedded-systems
-courses on the DE1-SoC: Platform Designer generates the processor subsystem
-(with a PLL that turns the 50 MHz board clock into a 35 MHz system clock),
-the accelerator hangs off an exported Avalon-MM bridge, and all I/O goes
-through the JTAG UART on the same USB cable used to program the board.
+Two designs run the AES-128 accelerator from `hw/aes128/rtl/` (unchanged) on a
+Terasic DE10-Standard (Cyclone V SX `5CSXFC6D6F31C6`) at 35 MHz. Both use the
+JTAG UART on the same USB cable that programs the board:
 
-This is a standalone test of the accelerator. The full Rocket-based SoC
-(`CryptoSoCFPGAConfig`, the same SoC with a smaller L2) runs on the same board
-from [`rocket/`](rocket/).
+| Design | Where | CPU that drives the AES | What it is for |
+|---|---|---|---|
+| Full SoC | [`rocket/`](rocket/) | Rocket RV64GC, inside Chipyard's `ChipTop` (`CryptoSoCFPGAConfig`): the AES sits on the SoC's peripheral bus at `0x1004_0000`, as in simulation | The real system: same SoC, memory map and firmware conventions as `CryptoSoCConfig`, with a smaller L2. Needs Chipyard |
+| Accelerator test | this directory | Nios V/m from Platform Designer, with the AES behind an Avalon-MM bridge | A quick check of the accelerator alone: only Quartus, a ~5 min build, 13% of the device |
+
+The rest of this file covers the accelerator test. Its flow follows the one
+used in the TEC hardware-security and embedded-systems courses on the DE1-SoC:
+Platform Designer generates the processor subsystem (with a PLL that turns the
+50 MHz board clock into a 35 MHz system clock), and the accelerator hangs off
+an exported Avalon-MM bridge. For the full SoC see
+[`rocket/README.md`](rocket/README.md).
 
 ## Requirements
 
