@@ -1,145 +1,209 @@
 # crypto-core on the DE10-Standard
 
-Two designs run the AES-128 accelerator from `hw/aes128/rtl/` (unchanged) on a
-Terasic DE10-Standard (Cyclone V SX `5CSXFC6D6F31C6`) at 35 MHz. Both use the
-JTAG UART on the same USB cable that programs the board:
+Runs the full Chipyard SoC (Rocket RV64GC core, L2, AES-128 accelerator,
+`xcry.*` instructions) on a Terasic DE10-Standard (Cyclone V SX
+`5CSXFC6D6F31C6`) at 35 MHz. The SoC is `CryptoSoCFPGAConfig`, which is
+`CryptoSoCConfig` with the L2 cut from 512 KB to 128 KB so that it fits in the
+device's block RAM. Everything else is the same: core, L1 caches, scratchpad,
+AES accelerator and memory map.
 
-| Design | Where | CPU that drives the AES | What it is for |
-|---|---|---|---|
-| Full SoC | [`rocket/`](rocket/) | Rocket RV64GC, inside Chipyard's `ChipTop` (`CryptoSoCFPGAConfig`): the AES sits on the SoC's peripheral bus at `0x1004_0000`, as in simulation | The real system: same SoC, memory map and firmware conventions as `CryptoSoCConfig`, with a smaller L2. Needs Chipyard |
-| Accelerator test | this directory | Nios V/m from Platform Designer, with the AES behind an Avalon-MM bridge | A quick check of the accelerator alone: only Quartus, a ~5 min build, 13% of the device |
+Chipyard generates `ChipTop` and the FPGA top level (`rtl/top_rocket.sv`)
+uses it unchanged, in place of the simulation harness. Everything the harness
+models (memory, clock, UART, boot) is provided by small RTL blocks and a
+Platform Designer subsystem. Firmware output goes through the JTAG UART on
+the same USB cable used to program the board.
 
-The rest of this file covers the accelerator test. Its flow follows the one
-used in the TEC hardware-security and embedded-systems courses on the DE1-SoC:
-Platform Designer generates the processor subsystem (with a PLL that turns the
-50 MHz board clock into a 35 MHz system clock), and the accelerator hangs off
-an exported Avalon-MM bridge. For the full SoC see
-[`rocket/README.md`](rocket/README.md).
+[`aes-niosv/`](aes-niosv/) holds a separate, much smaller design that tests
+the AES accelerator alone under a Nios V/m (Quartus only, no Chipyard, a
+~5 minute build). It is useful to check the accelerator RTL quickly; the
+crypto-core is the SoC described here.
 
 ## Requirements
 
-- Quartus Prime Lite 25.1std (or later) with Cyclone V support
-- The Nios V / RiscFree component (`niosv-bsp`, `niosv-app`, `riscv32-unknown-elf` toolchain)
-- `cmake` and `make`
-
-`scripts/env.sh` finds the tools from `ALTERA_ROOT` (the install directory
-that holds `quartus/`, `niosv/` and `riscfree/`), from `QSYS_ROOTDIR` (which
-the Quartus installer adds to the shell profile), or from `quartus_sh` on the
-`PATH`.
+- Chipyard installed with `scripts/setup-chipyard.sh` (it generates the RTL and
+  provides the `riscv64-unknown-elf` toolchain)
+- Quartus Prime Lite 25.1std (or later) with Cyclone V support, found through
+  `ALTERA_ROOT`, `QSYS_ROOTDIR` or `quartus_sh` on the `PATH` (see
+  `scripts/env.sh`)
+- About 4 GB of free RAM for Quartus (peak 3.2 GB in the fitter)
 
 ## Build and run
 
 ```bash
 cd fpga/de10-standard
-scripts/build-hw.sh --soc-only   # Platform Designer: soc_sys + .sopcinfo
-scripts/build-sw.sh              # firmware (sw/aes_test) -> project/ram.hex
-scripts/build-hw.sh              # Quartus map/fit/sta/asm -> project/output_files/aes_de10.sof (~5 min)
-scripts/program.sh               # program the FPGA (volatile)
-source scripts/env.sh && juart-terminal -c 1 -d 2 -i 0
+scripts/gen-rtl.sh      # Chipyard -> gen/ (ChipTop Verilog + gen/files.qsf), ~10 min
+scripts/build-sw.sh     # firmware (sw/aes_rocket_test.c) -> project/rocket_ram.{mif,hex}
+scripts/build-hw.sh     # aux_sys (Platform Designer) + Quartus -> project/output_files/rocket_de10.sof, ~20 min
+scripts/program.sh      # program the FPGA (volatile)
 ```
 
-After a firmware-only change, `scripts/build-sw.sh` updates the `.sof`
-without a re-fit, then run `scripts/program.sh` again. The firmware prints
-its report once. To see it again, press `KEY[0]` (reset) with
-`juart-terminal` connected, or program the board again.
+Then open the terminal and press `KEY[0]` (reset) to run the test from the
+start:
+
+```bash
+source scripts/env.sh
+juart-terminal -c 1 -d 2 -i 0      # Ctrl-C to quit
+```
+
+Expected output:
+
+```
+=== AES-128 accelerator test, CryptoSoCConfig on DE10-Standard (Rocket @ 35 MHz) ===
+FIPS-197 C.1 hw=69c4e0d86a7b0430d8cdb78070b4c55a OK CY=78
+FIPS-197 B   hw=3925841d02dc09fbdc118597196a0b32 OK CY=86
+zero key/pt  hw=66e94bd4ef8a2c3b884cfa59ca342b2e OK CY=86
+random vectors: 1000/1000 match
+cycles: CY=89 CYM=284 SW=7136
+RESULT: PASS
+```
+
+`LEDR[0]` blinks at about 2 Hz while the 35 MHz clock runs.
+
+Notes on the terminal:
+
+- Only one `juart-terminal` can be connected at a time.
+- The firmware prints its report once. Output written while no terminal is
+  connected waits in the JTAG UART buffer (1 KB) and goes to the first
+  reader. Connect first, then press `KEY[0]`.
+- `KEY[0]` resets the SoC but not the RAM: the firmware image is loaded only
+  when the FPGA is programmed. A program that changes its global variables
+  starts the next run with the values the previous one left. Run
+  `scripts/program.sh` again for a clean image.
+
+### Changing only the firmware
+
+`scripts/build-sw.sh [program.c]` builds the program. If the Quartus project
+has already been compiled (`project/db/` exists), it also writes the new image
+into the `.sof` with `quartus_cdb --update_mif` and `quartus_asm`, without a
+re-fit (about a minute). Then run `scripts/program.sh`.
+
+Programs link with `fw/common/bootloader.ld` and `fw/common/startup.S`, as in
+simulation. They must set the UART divisor themselves (see the next section).
+
+## How the board replaces the simulation harness
+
+```
+                 CLOCK_50                       USB-Blaster (JTAG)
+                    │                                   │
+             ┌──────▼──────────── aux_sys ──────────────▼──────┐
+             │  PLL 50 -> 35 MHz              JTAG UART (Avalon) │
+             └──────┬─────────────────────────────────▲─────────┘
+               sys_clk                                 │
+    ┌───────────────▼──────────── ChipTop ───────┐    │
+    │ Rocket RV64GC, L1 32+32 KB, L2 128 KB      │  uart_jtag_bridge
+    │ scratchpad 64 KB, AES-128, UART            │    │
+    │                                  uart tx/rx├────┘  (also on GPIO[1:0])
+    │  axi4_mem (0x8000_0000)   axi4_mmio (0x6000_0000)
+    └──────┬──────────────────────────┬──────────┘
+       axi4_ram (64 KB)            axi4_err (DECERR)
+```
+
+| Block | File | Replaces / does |
+|---|---|---|
+| `aux_sys` | `soc/build_aux.tcl` | Platform Designer: PLL (50 -> 35 MHz) and a JTAG UART with its Avalon agent exported |
+| `axi4_ram` | `rtl/axi4_ram.sv` | Main memory at `0x8000_0000` (the harness's `SimAXIMem`/`AXI4RAMBankModel`): 64 KB of M10K, preloaded with the firmware |
+| `axi4_err` | `rtl/axi4_err.sv` | DECERR responder on the unused MMIO port |
+| `uart_jtag_bridge` | `rtl/uart_jtag_bridge.sv` | Connects the SoC's UART (115200 8N1) to the JTAG UART in both directions |
+| `EICG_wrapper` | `rtl/EICG_wrapper.v` | Chipyard's clock gate is a latch; on the FPGA the clock passes through ungated |
+| Reset | `rtl/top_rocket.sv` | Power-on counter and `KEY[0]`, synchronized to `sys_clk` and held until the PLL locks |
+| Boot | `rtl/top_rocket.sv` | `custom_boot = 1`: on reset the SoC writes `0x8000_0000` to its boot address register and raises MSIP, so the boot ROM jumps straight to the firmware |
+
+JTAG debug and serial-TL are tied off. The SoC's UART is also on
+`GPIO[1]` (TX, `PIN_AK2`) and `GPIO[0]` (RX, `PIN_W15`, pull-up) for a 3.3 V
+USB-serial adapter. RX from the JTAG bridge and from the pin are ANDed, so
+either one works while the other idles.
+
+LEDs: `LEDR[0]` heartbeat, `LEDR[1]` SoC in reset, `LEDR[2]` UART activity,
+`LEDR[3]` PLL locked.
+
+### UART divisor
+
+The SiFive UART comes out of reset with `div = 0x10F4`, the value for 500 MHz.
+At 35 MHz and 115200 baud the firmware must write the divisor (`0x1002_0018`)
+before printing; `sw/aes_rocket_test.c` writes `35000000 / 115200 - 1 = 302`
+(303 cycles per bit). `uart_jtag_bridge` uses `CLKS_PER_BIT = 304`; the 0.3%
+difference is well inside UART tolerance.
+
+## Results (2026-12-15, real board, 35 MHz)
+
+The test (`sw/aes_rocket_test.c`) is the same one the Nios V example runs
+(`aes-niosv/sw/aes_test/main.c`): three FIPS-197 known-answer tests, 1000 random
+vectors against a software AES-128 running on the Rocket, and cycle counts
+read with `rdcycle`:
+
+| Measure | Rocket (this port) | Nios V/m (`aes-niosv/`) |
+|---|---|---|
+| `CY`: start until the CPU sees `data_ready` | 78-89 | 78 |
+| `CYM`: whole MMIO sequence (key, data, start, poll, read) | 284 | 943 |
+| `SW`: software AES-128 | 7,136 | 61,487 |
+
+The accelerator itself takes the same time in both. Software AES on the
+64-bit core with caches is 8.6x faster than on the Nios V/m (RV32I, no
+multiplier), so the accelerator's advantage drops to about 25x counting MMIO.
+
+### Resources (Quartus 25.1std Lite)
+
+| Resource | Used | Device |
+|---|---|---|
+| ALMs | 36,798 (88%) | 41,910 |
+| Registers | 37,837 | |
+| M10K blocks | 403 (73%), 2.69 Mbit | 553 |
+| DSP blocks | 14 | 112 |
+| PLLs | 1 | 15 |
+
+By block (synthesis, ALUTs): Rocket tile with FPU ~31.8 k, L2 ~9.1 k, AES
+~4.6 k, buses and peripherals ~5 k. Block RAM: L1 caches 0.55 Mbit, L2
+1.09 Mbit, scratchpad and `axi4_ram` 0.52 Mbit each.
+
+Logic is the tight resource, not memory. The unmodified `CryptoSoCConfig`
+does not fit: its 512 KB L2 alone needs 4.3 Mbit, about 512 M10K blocks.
+
+### Timing
+
+Worst setup slack at 35 MHz is +1.894 ns (Slow 1100mV 85C), Fmax 37.5 MHz;
+hold, recovery and removal all pass. As in the Nios V example, the critical
+path is the AES key schedule (`key_reg` -> `AES128Core|round_key`), not the
+Rocket core. See [issue #13](https://github.com/jgonzaleztec/crypto-core/issues/13).
+
+Build times on an 8-core laptop: `gen-rtl.sh` ~10 min, Quartus ~20 min
+(map 5, fit 14, sta and asm 1).
+
+## Gotchas found during the port
+
+- **Block RAM inference.** Quartus 25.1 builds `axi4_ram` out of flip-flops,
+  without any warning, if the byte enables are written as a `for` loop. With
+  256 KB that meant 2.1 M registers, 23 GB of memory and 2.5 hours of
+  synthesis before the fit failed. The byte enables are written out one by one.
+- **`update_mif` ignores `$readmemh`.** For a RAM initialized with
+  `$readmemh`, `quartus_cdb --update_mif` silently reuses the copy it made in
+  `db/` during synthesis. The firmware would never change. `axi4_ram` uses the
+  `ram_init_file` attribute with a `.mif` in synthesis, and `$readmemh` only
+  in simulation.
+- **`EICG_wrapper` is listed twice.** `top.f` includes Chipyard's copy;
+  `gen-rtl.sh` drops it in favor of `rtl/EICG_wrapper.v`.
+- **The UART bootloader does not fit yet.** `fw/bootloader/` loads payloads at
+  `0x8001_0000`, exactly 64 KB in, which aliases onto the bootloader itself
+  with a 64 KB RAM. It needs a 128 KB `axi4_ram` (`ADDR_BITS = 17` in
+  `rtl/top_rocket.sv`, plus `WORDS` in `scripts/build-sw.sh`).
 
 ## Layout
 
 ```
 fpga/de10-standard/
-├── soc/build_soc.tcl      Platform Designer script: PLL (35 MHz), Nios V/m, 64 KB RAM, JTAG UART, LED PIO, Avalon bridge
-├── rtl/top.sv             Top level: soc_sys + aes_avalon, power-on reset / KEY[0]
-├── rtl/aes_avalon.sv      Avalon-MM agent around AES128RegisterInterface, plus a cycle counter
-├── constraints/           Pins (Terasic golden top) and SDC
-├── project/aes_de10.qsf   Quartus project; uses ../../../hw/aes128/rtl/*.sv directly
-├── sw/aes_test/main.c     Test firmware
-├── scripts/               env.sh, build-hw.sh, build-sw.sh, program.sh
-└── rocket/                The full SoC (Rocket + AES) on the same board, see rocket/README.md
+├── rtl/top_rocket.sv          Top level: ChipTop + aux_sys + memory, reset, boot, LEDs
+├── rtl/axi4_ram.sv            AXI4 main memory (M10K, .mif in synthesis, .hex in simulation)
+├── rtl/axi4_err.sv            DECERR responder for the MMIO port
+├── rtl/uart_jtag_bridge.sv    SoC UART <-> JTAG UART
+├── rtl/EICG_wrapper.v         Ungated clock "gate" for the FPGA
+├── soc/build_aux.tcl          Platform Designer script for aux_sys (PLL + JTAG UART)
+├── constraints/               Pins and SDC
+├── project/rocket_de10.qsf    Quartus project; sources ../gen/files.qsf
+├── sw/aes_rocket_test.c       Test firmware
+├── scripts/                   env.sh (Quartus environment, shared), gen-rtl.sh, build-sw.sh, build-hw.sh, program.sh
+├── gen/                       Generated by gen-rtl.sh (gitignored)
+└── aes-niosv/                 Standalone accelerator test with a Nios V/m (own README and scripts)
 ```
 
-## Address map (as seen by the Nios V)
-
-| Address | Block |
-|---|---|
-| `0x0000_0000` | On-chip RAM, 64 KB (code and data) |
-| `0x1000_0000` | AES registers, same offsets as in `docs/ARCHITECTURE.md` (KEY0-3 `0x00`, DATA0-3 `0x10`, CTRL `0x20`, STATUS `0x24`, OUT0-3 `0x28`) |
-| `0x1000_0080` | `CYCLE_LO`: 64-bit free-running cycle counter, low word. Reading it latches the high word into `CYCLE_HI` (`0x84`) |
-| `0x1002_0040` | JTAG UART |
-| `0x1002_0100` | LED PIO (`LEDR[9:0]`) |
-
-The words are big-endian as in FIPS-197. Firmware that writes 32-bit
-constants directly (`0x00010203` for key bytes 00 01 02 03) needs no byte swap.
-
-## What the test does
-
-`sw/aes_test/main.c` runs:
-
-1. Three known-answer tests: FIPS-197 Appendix C.1, Appendix B, and all-zero key and block.
-2. 1000 random key/plaintext pairs, comparing the accelerator with a software AES-128 running on the Nios V.
-3. Cycle counts (system clock, 35 MHz):
-   - `CY`: from the start write until the CPU sees `data_ready`.
-   - `CYM`: the whole MMIO sequence (write key and data, start, poll, read the output).
-   - `SW`: software AES-128 on the Nios V/m (RV32I, no multiplier).
-
-`LEDR` shows `0x00F` while the test runs, `0x3FF` on PASS and `0x2AA` on FAIL.
-
-## Results (2026-12-15, real board, 35 MHz)
-
-```
-=== AES-128 accelerator test, DE10-Standard (Nios V/m @ 35 MHz) ===
-FIPS-197 C.1 hw=69c4e0d86a7b0430d8cdb78070b4c55a OK CY=78
-FIPS-197 B   hw=3925841d02dc09fbdc118597196a0b32 OK CY=78
-zero key/pt  hw=66e94bd4ef8a2c3b884cfa59ca342b2e OK CY=78
-random vectors: 1000/1000 match
-cycles: CY=78 CYM=943 SW=61487
-RESULT: PASS
-```
-
-The accelerator is ~790x faster than software counting only the cipher
-(`CY`), and ~65x faster including the MMIO cost (`CYM`). `CYM` is high because
-the Nios V/m is not pipelined and each bus access takes several cycles.
-
-### Resources (Quartus 25.1std Lite)
-
-| Block | ALMs | Share of the device (41,910) |
-|---|---|---|
-| Whole design | 5,267 | 13% |
-| AES accelerator (`aes_avalon`) | ~3,720 | 8.9% |
-|   of which `AES128KeySchedule` | ~1,955 | 4.7% |
-|   of which `AESDatapath` | ~857 | 2.0% |
-| Nios V/m subsystem (`soc_sys`) | ~1,460 | 3.5% |
-
-69 of 553 M10K blocks (64 KB RAM), 1 PLL, no DSP blocks.
-
-### Timing: why 35 MHz
-
-The critical path of the whole design is the AES key schedule:
-`AES128KeySchedule` computes all eleven round keys combinationally from the
-key, with no registers between rounds (~26.5 ns of logic, from `key_reg` to
-`AES128Core|round_key`). Fmax is 35.2 MHz, so the PLL runs the system at
-35 MHz:
-
-| System clock | Worst setup slack (Slow 1100mV 85C) | Board test |
-|---|---|---|
-| 50 MHz (no PLL) | -7.138 ns | PASS, without timing margin |
-| 35 MHz (PLL) | -0.007 ns (+0.415 ns at the 0C corner) | PASS |
-
-At 50 MHz it still passed because that path only matters when the key changes,
-and the firmware writes the key many cycles before `start`. Hardware alone
-does not guarantee that gap. The proper fix is in the RTL: expand the key one
-round per cycle alongside the rounds, which also shrinks the 1,955 ALMs of the
-key schedule. Tracked in
-[issue #13](https://github.com/jgonzaleztec/crypto-core/issues/13). Once it is
-fixed, the PLL can go back to 50 MHz (`gui_output_clock_frequency0` in
-`soc/build_soc.tcl`).
-
-## Pins
-
-From Terasic's `DE10_Standard_golden_top.qsf` (System CD v1.3.0,
-`Demonstration/FPGA/golden_top/`): `CLOCK_50` `PIN_AF14`, `KEY[0]` `PIN_AJ4`,
-`LEDR[0..9]` `PIN_AA24`, `AB23`, `AC23`, `AD24`, `AG25`, `AF25`, `AE24`,
-`AF24`, `AB22`, `AC22`.
-
-The JTAG chain is HPS (device 1) + FPGA (device 2). `jtagconfig` shows the
-FPGA as `5CSEBA6/5CSEMA6/..` because the whole 110K-LE Cyclone V family shares
-one JTAG IDCODE (`02D020DD`).
+Nothing generated is committed: `gen/`, the Platform Designer output, the
+Quartus databases and reports, the firmware images and the `.sof` are all
+rebuilt by the scripts.

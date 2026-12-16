@@ -1,24 +1,21 @@
 #!/usr/bin/env bash
-# Generates soc_sys (Platform Designer) and compiles the Quartus project to a .sof.
-# Usage: scripts/build-hw.sh [--soc-only]
+# Generates aux_sys (PLL + JTAG UART) and compiles the Quartus project.
+# Needs gen/ (scripts/gen-rtl.sh) and project/rocket_ram.hex (scripts/build-sw.sh).
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$HERE/scripts/env.sh"
+[ -f "$HERE/gen/files.qsf" ] || { echo "ERROR: run scripts/gen-rtl.sh first" >&2; exit 1; }
+[ -f "$HERE/project/rocket_ram.hex" ] || { echo "ERROR: run scripts/build-sw.sh first" >&2; exit 1; }
 
-echo ">> Generating soc_sys (Platform Designer) ..."
+echo ">> Generating aux_sys (Platform Designer) ..."
 cd "$HERE/soc"
-qsys-script --script=build_soc.tcl
-qsys-generate soc_sys.qsys --synthesis=VERILOG --output-directory=soc_sys
-
-[ "${1:-}" = "--soc-only" ] && { echo ">> soc_sys ready."; exit 0; }
-
-# ram.hex must exist before synthesis; build-sw.sh replaces it later.
-[ -f "$HERE/project/ram.hex" ] || : > "$HERE/project/ram.hex"
+qsys-script --script=build_aux.tcl
+qsys-generate aux_sys.qsys --synthesis=VERILOG --output-directory=aux_sys
 
 echo ">> Compiling the Quartus project (map/fit/sta/asm) ..."
 cd "$HERE/project"
-quartus_map aes_de10
-quartus_fit aes_de10
-quartus_sta aes_de10
-quartus_asm aes_de10
-echo ">> Done. .sof at: $HERE/project/output_files/aes_de10.sof"
+quartus_map rocket_de10
+quartus_fit rocket_de10
+quartus_sta rocket_de10
+quartus_asm rocket_de10
+echo ">> Done. .sof at: $HERE/project/output_files/rocket_de10.sof"

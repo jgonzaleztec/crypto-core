@@ -6,7 +6,7 @@
 # Usage: scripts/gen-rtl.sh   (needs scripts/setup-chipyard.sh done once)
 set -eo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ROOT="$(cd "$HERE/../../.." && pwd)"
+ROOT="$(cd "$HERE/../.." && pwd)"
 CONFIG=${CONFIG:-CryptoSoCFPGAConfig}
 LONG=chipyard.harness.TestHarness.$CONFIG
 GEN_SRC="$ROOT/chipyard/sims/verilator/generated-src/$LONG"

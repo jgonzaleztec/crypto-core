@@ -1,6 +1,8 @@
-# Platform Designer output (source: soc/build_soc.tcl)
-soc/soc_sys/
-soc/soc_sys.qsys
+# Generated SoC sources (scripts/gen-rtl.sh)
+gen/
+# Platform Designer output (source: soc/build_aux.tcl)
+soc/aux_sys/
+soc/aux_sys.qsys
 soc/.qsys_edit/
 soc/*.sopcinfo
 # Quartus output
@@ -17,8 +19,9 @@ project/*.jdi
 project/*.sld
 project/*.done
 project/*.bak
-project/ram.hex
+project/rocket_ram.hex
+project/rocket_ram.mif
 project/c5_pin_model_dump.txt
-# Firmware (BSP + app)
+# Firmware
 build/
 *.sof

@@ -1,10 +1,14 @@
 # ---------------------------------------------------------------------------
-# pins.qsf -- DE10-Standard pins for the Rocket SoC (5CSXFC6D6F31C6)
-# From Terasic's DE10_Standard_golden_top.qsf (System CD v1.3.0).
+# pins.qsf -- DE10-Standard pin assignments (Cyclone V SX 5CSXFC6D6F31C6)
+#
+# Taken from Terasic's DE10_Standard_golden_top.qsf (System CD v1.3.0,
+# Demonstration/FPGA/golden_top/).
 # ---------------------------------------------------------------------------
+
 set_location_assignment PIN_AF14 -to CLOCK_50
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to CLOCK_50
 
+# KEY[0] = reset (active low)
 set_location_assignment PIN_AJ4 -to KEY[0]
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to KEY[0]
 
@@ -19,12 +23,3 @@ set_location_assignment PIN_AF24 -to LEDR[7]
 set_location_assignment PIN_AB22 -to LEDR[8]
 set_location_assignment PIN_AC22 -to LEDR[9]
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LEDR[*]
-
-# Optional USB-UART adapter (3.3 V) on the 40-pin GPIO header:
-# GPIO[0] = SoC RXD (adapter TX), GPIO[1] = SoC TXD (adapter RX), common GND.
-set_location_assignment PIN_W15 -to UART_RXD
-set_location_assignment PIN_AK2 -to UART_TXD
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to UART_RXD
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to UART_TXD
-# Keep RXD idle (high) when nothing is connected
-set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to UART_RXD

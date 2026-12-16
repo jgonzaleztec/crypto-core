@@ -11,14 +11,14 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/top.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/aes_avalon.sv
 
 # --- AES-128 accelerator, canonical RTL (hw/aes128/rtl, unchanged) ---
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../hw/aes128/rtl/AddRoundKey.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../hw/aes128/rtl/SubBytes.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../hw/aes128/rtl/ShiftRows.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../hw/aes128/rtl/MixColumns.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../hw/aes128/rtl/AESDatapath.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../hw/aes128/rtl/AES128KeySchedule.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../hw/aes128/rtl/AES128Core.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../hw/aes128/rtl/AES128RegisterInterface.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../../hw/aes128/rtl/AddRoundKey.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../../hw/aes128/rtl/SubBytes.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../../hw/aes128/rtl/ShiftRows.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../../hw/aes128/rtl/MixColumns.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../../hw/aes128/rtl/AESDatapath.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../../hw/aes128/rtl/AES128KeySchedule.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../../hw/aes128/rtl/AES128Core.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../../hw/aes128/rtl/AES128RegisterInterface.sv
 
 # --- Generated Nios V subsystem (scripts/build-hw.sh) ---
 set_global_assignment -name QIP_FILE ../soc/soc_sys/synthesis/soc_sys.qip

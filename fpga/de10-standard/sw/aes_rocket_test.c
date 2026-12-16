@@ -2,7 +2,7 @@
 // aes_rocket_test.c -- AES-128 accelerator test for CryptoSoCConfig on the
 // DE10-Standard (Rocket RV64GC @ 35 MHz, firmware preloaded at 0x8000_0000)
 //
-// Same checks as the Nios V test (../../sw/aes_test/main.c, whose software
+// Same checks as the Nios V test (../aes-niosv/sw/aes_test/main.c, whose software
 // AES-128 and test vectors are copied here):
 //   1. Known-answer tests: FIPS-197 Appendix B and C.1, all-zero key/block.
 //   2. N_RANDOM random key/plaintext pairs, accelerator vs. software AES-128.
