@@ -125,6 +125,8 @@ Programs for the loader:
   change. `MARCH`/`MABI` override the choice. Chipyard's toolchain has
   `libgcc` only for `lp64d`: without an FPU, programs cannot use
   `float`/`double`.
+- `sw/fp_matmul.c` is a small floating-point example: it multiplies two
+  random 2x2 matrices of doubles and prints them.
 - The loader leaves the UART at 115200 baud for 35 MHz, so programs from
   `fw/tests` and `fw/benchmarks`, written for simulation, print correctly
   without changes.
@@ -303,6 +305,7 @@ fpga/de10-standard/
 ├── sw/loader/                 UART loader (preloaded in the .sof)
 ├── sw/payload/                payload.ld, crt0.S, mem.c for loaded programs
 ├── sw/aes_rocket_test.c       AES test firmware
+├── sw/fp_matmul.c             FPU example: 2x2 double-precision matrix product
 ├── host/load.py               Loads a program through the loader and prints its output
 ├── scripts/                   env.sh (Quartus environment, shared), gen-rtl.sh, build-sw.sh,
 │                              build-payload.sh, toolchain.sh, build-hw.sh, program.sh
