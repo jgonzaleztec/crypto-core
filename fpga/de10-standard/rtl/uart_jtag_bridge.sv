@@ -152,8 +152,17 @@ module uart_jtag_bridge #(
                     if (!fifo_empty && !fifo_pop) state <= S_RDCTRL;
                     else if (!tx_busy && !tx_start) state <= S_RDDATA;
                 S_RDCTRL:                                   // room in the JTAG TX FIFO?
-                    if (!av_waitrequest)
-                        state <= (av_readdata[31:16] != 0) ? S_WRDATA : S_IDLE;
+                    if (!av_waitrequest) begin
+                        if (av_readdata[31:16] != 0)
+                            state <= S_WRDATA;
+                        // No room: the host is not reading. Poll for input
+                        // before retrying, so pending output cannot starve
+                        // the host -> SoC direction.
+                        else if (!tx_busy && !tx_start)
+                            state <= S_RDDATA;
+                        else
+                            state <= S_IDLE;
+                    end
                 S_WRDATA:
                     if (!av_waitrequest) begin
                         fifo_pop <= 1'b1;

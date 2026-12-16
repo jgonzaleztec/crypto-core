@@ -34,6 +34,7 @@ scripts/run-tests.sh [prog.c ...] # fw/tests/aes_*.c + fw/benchmarks/*.c in para
 scripts/check-rtl-sync.sh [--fix] # hw/aes128/rtl vs chipyard vsrc copy
 scripts/run-sim-tests.sh [test ...]  # CI tests fw/ci/*.sh one by one + summary (needs make -C fw ci)
 fpga/de10-standard/scripts/{gen-rtl,build-sw,build-hw,program}.sh  # SoC on the DE10-Standard (see its README)
+fpga/de10-standard/tb/run.sh      # Icarus testbenches of the board RTL (axi4_ram, uart_jtag_bridge)
 scripts/pack-sim.sh [dir]         # simulator + conda libs (RPATH=$ORIGIN/lib) + fw/ci ELFs, for the CI sim job
 ```
 

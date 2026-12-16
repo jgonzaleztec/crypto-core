@@ -9,3 +9,8 @@ derive_clock_uncertainty
 # Push button and LEDs are not timing-critical
 set_false_path -from [get_ports {KEY[*]}]
 set_false_path -to   [get_ports {LEDR[*]}]
+
+# The power-on reset (CLOCK_50 domain) clears the sys_clk reset synchronizer
+# asynchronously; the synchronizer handles the release, so the
+# CLOCK_50 -> sys_clk recovery check on its clear input is not a real path.
+set_false_path -from [get_registers {por_cnt[*]}] -to [get_registers {rst_sync_n[*]}]

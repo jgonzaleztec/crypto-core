@@ -20,9 +20,15 @@ module top (
         if (!por_cnt[16]) por_cnt <= por_cnt + 17'd1;
     wire board_rst_n = por_cnt[16] & KEY[0];
 
-    // aes_avalon is released only once the PLL has locked
+    // aes_avalon reset: asserted asynchronously by the board reset or while the
+    // PLL is unlocked, released synchronously to sys_clk (recovery/removal safe)
     wire sys_clk, pll_locked;
-    wire rst_n = board_rst_n & pll_locked;
+    wire pre_rst_n = board_rst_n & pll_locked;
+    logic [2:0] rst_sync_n = '0;
+    always_ff @(posedge sys_clk or negedge pre_rst_n)
+        if (!pre_rst_n) rst_sync_n <= '0;
+        else            rst_sync_n <= {rst_sync_n[1:0], 1'b1};
+    wire rst_n = rst_sync_n[2];
 
     wire [7:0]  periph_address;
     wire        periph_read, periph_write;

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Rocket firmware and writes the initial contents of the 64 KB main
+# Builds the Rocket firmware and writes the initial contents of the main
 # memory (from 0x8000_0000): project/rocket_ram.mif for Quartus and
 # project/rocket_ram.hex (one 64-bit word per line) for simulation.
 # Usage: scripts/build-sw.sh [program.c]   (default: sw/aes_rocket_test.c)
@@ -9,6 +9,8 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 SRC="$(realpath "${1:-$HERE/sw/aes_rocket_test.c}")"
 OUT="$HERE/build"; mkdir -p "$OUT"
 NAME="$(basename "$SRC" .c)"
+RAM_BASE=0x80000000
+RAM_BYTES=$((64 * 1024))      # axi4_ram: ADDR_BITS = 16 in rtl/top_rocket.sv
 
 export PYTHONNOUSERSITE=1
 source "$ROOT/scripts/lib.sh"
@@ -24,10 +26,20 @@ riscv64-unknown-elf-gcc -O2 -static -nostdlib -mcmodel=medany -march=rv64gc -mab
 riscv64-unknown-elf-objcopy -O binary "$OUT/$NAME.elf" "$OUT/$NAME.bin"
 riscv64-unknown-elf-size "$OUT/$NAME.elf"
 
-python3 -I - "$OUT/$NAME.bin" "$HERE/project/rocket_ram" <<'PY'
+# bootloader.ld puts the stack 32 KB above the image. The RAM ignores address
+# bits above its size, so a stack past the end would wrap onto the program.
+STACK_TOP=$((16#$(riscv64-unknown-elf-nm "$OUT/$NAME.elf" | awk '$3 == "_stack_top" {print $1}')))
+RAM_END=$((RAM_BASE + RAM_BYTES))
+if [ "$STACK_TOP" -gt "$RAM_END" ]; then
+    printf 'ERROR: _stack_top = 0x%x is past the end of the %d KB RAM (0x%x)\n' \
+        "$STACK_TOP" $((RAM_BYTES / 1024)) "$RAM_END" >&2
+    exit 1
+fi
+
+python3 -I - "$OUT/$NAME.bin" "$HERE/project/rocket_ram" "$RAM_BYTES" <<'PY'
 import sys
 data = open(sys.argv[1], 'rb').read()
-WORDS = 64 * 1024 // 8                 # axi4_ram ADDR_BITS = 16
+WORDS = int(sys.argv[3]) // 8
 if len(data) > WORDS * 8:
     sys.exit(f"ERROR: image is {len(data)} bytes, RAM is {WORDS * 8}")
 data += bytes(WORDS * 8 - len(data))

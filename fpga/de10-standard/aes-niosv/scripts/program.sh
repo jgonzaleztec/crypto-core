@@ -4,8 +4,5 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$HERE/../scripts/env.sh"
-SOF="$HERE/project/output_files/aes_de10.sof"
-[ -f "$SOF" ] || { echo "ERROR: missing $SOF. Run scripts/build-hw.sh" >&2; exit 1; }
-jtagconfig || true
-quartus_pgm -c 1 -m JTAG -o "p;$SOF@2"
-echo ">> FPGA configured. Read the output with: juart-terminal -c 1 -d 2 -i 0"
+# Board selection: JTAG_CABLE / JTAG_DEVICE (see ../scripts/env.sh).
+fpga_program "$HERE/project/output_files/aes_de10.sof" "$HERE/project/ram.hex"

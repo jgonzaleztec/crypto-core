@@ -79,6 +79,28 @@ re-fit (about a minute). Then run `scripts/program.sh`.
 
 Programs link with `fw/common/bootloader.ld` and `fw/common/startup.S`, as in
 simulation. They must set the UART divisor themselves (see the next section).
+`build-sw.sh` rejects a program whose stack (`_stack_top`, 32 KB above the
+image) would end past the 64 KB RAM: the RAM ignores the upper address bits,
+so the stack would wrap onto the program.
+
+`program.sh` refuses to program a `.sof` older than the firmware image
+(`project/rocket_ram.mif`), which is what an interrupted `build-sw.sh` leaves;
+`FORCE=1 scripts/program.sh` overrides the check.
+
+### More than one board
+
+The scripts use JTAG cable 1 and device 2 (the FPGA; the HPS is device 1), and
+set the JTAG clock to 6 MHz on that cable only. With several boards connected,
+pick one with `jtagconfig` and export `JTAG_CABLE` (and `JTAG_DEVICE` if
+needed) before running `program.sh` and `juart-terminal -c $JTAG_CABLE -d
+$JTAG_DEVICE -i 0`.
+
+### Testbenches
+
+`tb/run.sh` runs the Icarus Verilog testbenches of the board RTL:
+`axi4_ram` (preload, bursts, byte strobes, backpressure, IDs) and
+`uart_jtag_bridge` (both directions, including host input while the host is
+not reading the output).
 
 ## How the board replaces the simulation harness
 
@@ -196,6 +218,7 @@ fpga/de10-standard/
 ├── rtl/uart_jtag_bridge.sv    SoC UART <-> JTAG UART
 ├── rtl/EICG_wrapper.v         Ungated clock "gate" for the FPGA
 ├── soc/build_aux.tcl          Platform Designer script for aux_sys (PLL + JTAG UART)
+├── tb/                        Icarus testbenches for axi4_ram and uart_jtag_bridge (tb/run.sh)
 ├── constraints/               Pins and SDC
 ├── project/rocket_de10.qsf    Quartus project; sources ../gen/files.qsf
 ├── sw/aes_rocket_test.c       Test firmware

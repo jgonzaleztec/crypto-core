@@ -37,7 +37,9 @@ source ../scripts/env.sh && juart-terminal -c 1 -d 2 -i 0
 ```
 
 After a firmware-only change, `scripts/build-sw.sh` updates the `.sof`
-without a re-fit, then run `scripts/program.sh` again. The firmware prints
+without a re-fit, then run `scripts/program.sh` again (it refuses a `.sof`
+older than `project/ram.hex`; `FORCE=1` overrides; `JTAG_CABLE` selects the
+board, see `../README.md`). The firmware prints
 its report once. To see it again, press `KEY[0]` (reset) with
 `juart-terminal` connected, or program the board again.
 
