@@ -24,7 +24,9 @@ set_instance_parameter_value pll gui_number_of_clocks 1
 set_instance_parameter_value pll gui_output_clock_frequency0 35.0
 set_instance_parameter_value sysbr EXPLICIT_CLOCK_RATE 35000000
 set_instance_parameter_value juart writeBufferDepth 1024
-set_instance_parameter_value juart readBufferDepth 64
+# Host -> SoC FIFO: the host fills it once per jtagd poll (~100 ms), so its
+# depth bounds the download rate of the UART loader (64 B gave ~1 KB/s).
+set_instance_parameter_value juart readBufferDepth 8192
 
 add_connection clk_in.clk       pll.refclk
 add_connection clk_in.clk_reset pll.reset

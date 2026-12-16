@@ -25,6 +25,8 @@ rm -rf "$HERE/gen"; mkdir -p "$HERE/gen"
 # ChipTop and everything below it. top.f also lists Chipyard's EICG_wrapper.v
 # (latch-based clock gate); rtl/EICG_wrapper.v replaces it on the FPGA.
 grep -v '/EICG_wrapper\.v$' "$GEN_SRC/$LONG.top.f" | xargs cp -t "$HERE/gen"
+# Device tree: its riscv,isa sets -march for build-payload.sh (FPU or not)
+cp "$GEN_SRC/$LONG.dts" "$HERE/gen/soc.dts"
 # SRAM macros (caches, L2, scratchpad) as behavioral memories
 cp "$GEN_SRC/gen-collateral/$LONG.top.mems.v" "$HERE/gen/top.mems.v"
 # Black boxes that ChipTop instantiates and top.f may not list (copies of the

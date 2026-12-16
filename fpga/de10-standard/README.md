@@ -13,6 +13,10 @@ models (memory, clock, UART, boot) is provided by small RTL blocks and a
 Platform Designer subsystem. Firmware output goes through the JTAG UART on
 the same USB cable used to program the board.
 
+The RAM image in the `.sof` is a small UART loader. Programs are then loaded
+over the same JTAG UART with `host/load.py`, so trying new firmware needs no
+FPGA build and no reprogramming.
+
 [`aes-niosv/`](aes-niosv/) holds a separate, much smaller design that tests
 the AES accelerator alone under a Nios V/m (Quartus only, no Chipyard, a
 ~5 minute build). It is useful to check the accelerator RTL quickly; the
@@ -32,22 +36,25 @@ crypto-core is the SoC described here.
 ```bash
 cd fpga/de10-standard
 scripts/gen-rtl.sh      # Chipyard -> gen/ (ChipTop Verilog + gen/files.qsf), ~10 min
-scripts/build-sw.sh     # firmware (sw/aes_rocket_test.c) -> project/rocket_ram.{mif,hex}
+scripts/build-sw.sh     # UART loader (sw/loader/) -> project/rocket_ram.{mif,hex}
 scripts/build-hw.sh     # aux_sys (Platform Designer) + Quartus -> project/output_files/rocket_de10.sof, ~20 min
 scripts/program.sh      # program the FPGA (volatile)
 ```
 
-Then open the terminal and press `KEY[0]` (reset) to run the test from the
-start:
+Then build a program and load it:
 
 ```bash
-source scripts/env.sh
-juart-terminal -c 1 -d 2 -i 0      # Ctrl-C to quit
+source scripts/env.sh                           # Quartus tools, JTAG clock 6 MHz
+scripts/build-payload.sh sw/aes_rocket_test.c   # -> build/aes_rocket_test.elf
+host/load.py build/aes_rocket_test.elf          # load, run, print its output
 ```
 
 Expected output:
 
 ```
+>> 3220 bytes in 0.6 s (5.4 KB/s), 0 frames resent
+>> running
+
 === AES-128 accelerator test, CryptoSoCConfig on DE10-Standard (Rocket @ 35 MHz) ===
 FIPS-197 C.1 hw=69c4e0d86a7b0430d8cdb78070b4c55a OK CY=78
 FIPS-197 B   hw=3925841d02dc09fbdc118597196a0b32 OK CY=86
@@ -55,27 +62,100 @@ zero key/pt  hw=66e94bd4ef8a2c3b884cfa59ca342b2e OK CY=86
 random vectors: 1000/1000 match
 cycles: CY=89 CYM=284 SW=7136
 RESULT: PASS
+
+[loader] program returned 0
 ```
 
-`LEDR[0]` blinks at about 2 Hz while the 35 MHz clock runs.
+`load.py` exits with the program's return value when the program returns to
+the loader, and the loader then waits for the next program: run `load.py`
+again, no reset needed. `LEDR[0]` blinks at about 2 Hz while the 35 MHz clock runs.
 
 Notes on the terminal:
 
-- Only one `juart-terminal` can be connected at a time.
-- The firmware prints its report once. Output written while no terminal is
-  connected waits in the JTAG UART buffer (1 KB) and goes to the first
-  reader. Connect first, then press `KEY[0]`.
-- `KEY[0]` resets the SoC but not the RAM: the firmware image is loaded only
-  when the FPGA is programmed. A program that changes its global variables
-  starts the next run with the values the previous one left. Run
-  `scripts/program.sh` again for a clean image.
+- Only one `juart-terminal` can be connected at a time, and `load.py` runs
+  one itself: close any other terminal first.
+- `KEY[0]` resets the SoC and goes back to the loader, for instance to stop a
+  program that does not return. The RAM keeps its contents.
+- Output written while no terminal is connected waits in the JTAG UART buffer
+  (1 KB) and goes to the first reader.
 
-### Changing only the firmware
+### The UART loader
 
-`scripts/build-sw.sh [program.c]` builds the program. If the Quartus project
-has already been compiled (`project/db/` exists), it also writes the new image
-into the `.sof` with `quartus_cdb --update_mif` and `quartus_asm`, without a
-re-fit (about a minute). Then run `scripts/program.sh`.
+The RAM has a fixed layout (`sw/memory.ld`, the one place that defines it;
+`docs/HSM_POC.md`, section 5.1):
+
+| Region | Address | Contents |
+|---|---|---|
+| `LOADER` | `0x8000_0000`, 4 KB | `sw/loader/` (about 1 KB of code, its stack at the top of the region) |
+| `APP` | `0x8000_1000` to the end of RAM | The loaded program; its stack starts at the end of RAM |
+
+The loader receives the program in 64-byte frames, each with a CRC-32,
+acknowledged one by one, checks the CRC of the whole image, runs `fence.i`
+and jumps to it. The protocol is described in `sw/loader/loader.c`.
+The JTAG path can lose bytes on the host side, so `load.py` resends any
+frame that is refused or not acknowledged. It keeps several frames in flight
+(`--window`, default 8) because a round trip through `jtagd` takes about
+100 ms; with 4 or more in flight the acknowledgements cost nothing.
+
+Download speed, measured with a 40 KB program:
+
+| Link | Rate | 40 KB |
+|---|---|---|
+| `libjtag_atlantic` (default), window 4-32 | ~10 KB/s, the 115200-baud UART's limit | 4 s |
+| `libjtag_atlantic`, window 1 (stop-and-wait) | 3.5 KB/s | 12 s |
+| `juart-terminal` (`--juart`) | ~1 KB/s | 40 s |
+
+`load.py` calls Quartus' `libjtag_atlantic.so`, the library behind
+`juart-terminal`, through `ctypes`, and falls back to `juart-terminal` if it
+cannot load it. `juart-terminal` itself is the slow part: it hands over
+about 128 bytes per `jtagd` poll. The JTAG UART's host-to-FPGA FIFO is 8 KB
+(`soc/build_aux.tcl`), so a whole window fits in it.
+
+Programs for the loader:
+
+- Build with `scripts/build-payload.sh prog.c [more.c ...]`. It links with
+  `sw/payload/payload.ld` and `sw/payload/crt0.S`, which sets the stack,
+  clears `.bss`, calls `main()` and returns to the loader. `OPT=-O0` selects
+  the optimization (the `fw/benchmarks` use `-O0`, as in `fw/Makefile`).
+- The ISA follows the SoC: `gen-rtl.sh` copies Chipyard's device tree to
+  `gen/soc.dts`, and `build-payload.sh` compiles for `rv64gc`/`lp64d` if its
+  `riscv,isa` has F and D, otherwise (or without `gen/`) for
+  `rv64imac`/`lp64`. `crt0.S` turns the FPU on only in programs compiled with
+  F/D (`__riscv_flen`), so removing the FPU from the SoC needs no software
+  change. `MARCH`/`MABI` override the choice. Chipyard's toolchain has
+  `libgcc` only for `lp64d`: without an FPU, programs cannot use
+  `float`/`double`.
+- `sw/fp_matmul.c` is a small floating-point example: it multiplies two
+  random 2x2 matrices of doubles and prints them.
+- The loader leaves the UART at 115200 baud for 35 MHz, so programs from
+  `fw/tests` and `fw/benchmarks`, written for simulation, print correctly
+  without changes.
+- `payload.ld` fails the link if less than 4 KB remain for the stack.
+
+All of `fw/tests` and `fw/benchmarks` (built with `OPT=-O0`, as in
+`fw/Makefile`) pass on the board, loaded one after another without a reset.
+Their cycle counts are within a few percent of simulation, the difference
+coming from the board's memory latency:
+
+| Benchmark | Board | Simulation (`fw/benchmarks/resultados.txt`) |
+|---|---|---|
+| Accelerator V1 / V2 / V3, CY | 128 / 118 / 113 | 119 / 110 / 109 |
+| Accelerator V1 / V2 / V3, CYM | 379 / 383 / 397 | 354 / 371 / 394 |
+| `xcry.*` ISA V1 | 4,783 | 4,776 |
+| Pure C V1 | 143,683 | 145,967 |
+
+### A program in the `.sof`, without the loader
+
+
+`scripts/build-sw.sh program.c` puts `program.c` itself at `0x8000_0000`
+instead of the loader (`scripts/build-sw.sh` with no argument puts the loader
+back). If the Quartus project has already been compiled (`project/db/`
+exists), it also writes the new image into the `.sof` with
+`quartus_cdb --update_mif` and `quartus_asm`, without a re-fit (about a
+minute). Then run `scripts/program.sh`. The program runs once at power-up
+and again on each `KEY[0]`, but the RAM is not reloaded: a program that
+changes its global variables starts the next run with the values the
+previous one left.
 
 Programs link with `fw/common/bootloader.ld` and `fw/common/startup.S`, as in
 simulation. They must set the UART divisor themselves (see the next section).
@@ -122,7 +202,7 @@ not reading the output).
 
 | Block | File | Replaces / does |
 |---|---|---|
-| `aux_sys` | `soc/build_aux.tcl` | Platform Designer: PLL (50 -> 35 MHz) and a JTAG UART with its Avalon agent exported |
+| `aux_sys` | `soc/build_aux.tcl` | Platform Designer: PLL (50 -> 35 MHz) and a JTAG UART with its Avalon agent exported (FIFOs: 1 KB to the host, 8 KB from the host, which bounds the loader's download rate) |
 | `axi4_ram` | `rtl/axi4_ram.sv` | Main memory at `0x8000_0000` (the harness's `SimAXIMem`/`AXI4RAMBankModel`): 64 KB of M10K, preloaded with the firmware |
 | `axi4_err` | `rtl/axi4_err.sv` | DECERR responder on the unused MMIO port |
 | `uart_jtag_bridge` | `rtl/uart_jtag_bridge.sv` | Connects the SoC's UART (115200 8N1) to the JTAG UART in both directions |
@@ -167,22 +247,22 @@ multiplier), so the accelerator's advantage drops to about 25x counting MMIO.
 
 | Resource | Used | Device |
 |---|---|---|
-| ALMs | 36,758 (88%) | 41,910 |
-| Registers | 37,844 | |
-| M10K blocks | 403 (73%), 2.69 Mbit | 553 |
+| ALMs | 36,868 (88%) | 41,910 |
+| Registers | 37,852 | |
+| M10K blocks | 410 (74%), 2.76 Mbit | 553 |
 | DSP blocks | 14 | 112 |
 | PLLs | 1 | 15 |
 
 By block (synthesis, ALUTs): Rocket tile with FPU ~31.8 k, L2 ~9.1 k, AES
 ~4.6 k, buses and peripherals ~5 k. Block RAM: L1 caches 0.55 Mbit, L2
-1.09 Mbit, scratchpad and `axi4_ram` 0.52 Mbit each.
+1.09 Mbit, scratchpad and `axi4_ram` 0.52 Mbit each, JTAG UART FIFOs 0.07 Mbit.
 
 Logic is the tight resource, not memory. The unmodified `CryptoSoCConfig`
 does not fit: its 512 KB L2 alone needs 4.3 Mbit, about 512 M10K blocks.
 
 ### Timing
 
-Worst setup slack at 35 MHz is +2.068 ns (Slow 1100mV 85C), Fmax 37.7 MHz;
+Worst setup slack at 35 MHz is +1.452 ns (Slow 1100mV 85C), Fmax 36.9 MHz;
 hold, recovery and removal all pass. As in the Nios V example, the critical
 path is the AES key schedule (`key_reg` -> `AES128Core|round_key`), not the
 Rocket core. See [issue #13](https://github.com/jgonzaleztec/crypto-core/issues/13).
@@ -221,8 +301,14 @@ fpga/de10-standard/
 ├── tb/                        Icarus testbenches for axi4_ram and uart_jtag_bridge (tb/run.sh)
 ├── constraints/               Pins and SDC
 ├── project/rocket_de10.qsf    Quartus project; sources ../gen/files.qsf
-├── sw/aes_rocket_test.c       Test firmware
-├── scripts/                   env.sh (Quartus environment, shared), gen-rtl.sh, build-sw.sh, build-hw.sh, program.sh
+├── sw/memory.ld               RAM layout: LOADER (4 KB) + APP
+├── sw/loader/                 UART loader (preloaded in the .sof)
+├── sw/payload/                payload.ld, crt0.S, mem.c for loaded programs
+├── sw/aes_rocket_test.c       AES test firmware
+├── sw/fp_matmul.c             FPU example: 2x2 double-precision matrix product
+├── host/load.py               Loads a program through the loader and prints its output
+├── scripts/                   env.sh (Quartus environment, shared), gen-rtl.sh, build-sw.sh,
+│                              build-payload.sh, toolchain.sh, build-hw.sh, program.sh
 ├── gen/                       Generated by gen-rtl.sh (gitignored)
 └── aes-niosv/                 Standalone accelerator test with a Nios V/m (own README and scripts)
 ```
