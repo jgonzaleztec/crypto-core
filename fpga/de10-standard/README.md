@@ -167,8 +167,8 @@ multiplier), so the accelerator's advantage drops to about 25x counting MMIO.
 
 | Resource | Used | Device |
 |---|---|---|
-| ALMs | 36,798 (88%) | 41,910 |
-| Registers | 37,837 | |
+| ALMs | 36,758 (88%) | 41,910 |
+| Registers | 37,844 | |
 | M10K blocks | 403 (73%), 2.69 Mbit | 553 |
 | DSP blocks | 14 | 112 |
 | PLLs | 1 | 15 |
@@ -182,7 +182,7 @@ does not fit: its 512 KB L2 alone needs 4.3 Mbit, about 512 M10K blocks.
 
 ### Timing
 
-Worst setup slack at 35 MHz is +1.894 ns (Slow 1100mV 85C), Fmax 37.5 MHz;
+Worst setup slack at 35 MHz is +2.068 ns (Slow 1100mV 85C), Fmax 37.7 MHz;
 hold, recovery and removal all pass. As in the Nios V example, the critical
 path is the AES key schedule (`key_reg` -> `AES128Core|round_key`), not the
 Rocket core. See [issue #13](https://github.com/jgonzaleztec/crypto-core/issues/13).

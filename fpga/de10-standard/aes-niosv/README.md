@@ -102,7 +102,7 @@ the Nios V/m is not pipelined and each bus access takes several cycles.
 
 | Block | ALMs | Share of the device (41,910) |
 |---|---|---|
-| Whole design | 5,267 | 13% |
+| Whole design | 5,226 | 12% |
 | AES accelerator (`aes_avalon`) | ~3,720 | 8.9% |
 |   of which `AES128KeySchedule` | ~1,955 | 4.7% |
 |   of which `AESDatapath` | ~857 | 2.0% |
@@ -115,13 +115,13 @@ the Nios V/m is not pipelined and each bus access takes several cycles.
 The critical path of the whole design is the AES key schedule:
 `AES128KeySchedule` computes all eleven round keys combinationally from the
 key, with no registers between rounds (~26.5 ns of logic, from `key_reg` to
-`AES128Core|round_key`). Fmax is 35.2 MHz, so the PLL runs the system at
+`AES128Core|round_key`). Fmax is 35.7 MHz, so the PLL runs the system at
 35 MHz:
 
 | System clock | Worst setup slack (Slow 1100mV 85C) | Board test |
 |---|---|---|
 | 50 MHz (no PLL) | -7.138 ns | PASS, without timing margin |
-| 35 MHz (PLL) | -0.007 ns (+0.415 ns at the 0C corner) | PASS |
+| 35 MHz (PLL) | +0.544 ns | PASS |
 
 At 50 MHz it still passed because that path only matters when the key changes,
 and the firmware writes the key many cycles before `start`. Hardware alone
