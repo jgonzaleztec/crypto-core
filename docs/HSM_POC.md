@@ -4,6 +4,10 @@ Status: **proposal**, December 2026. Sections marked *(baseline)* describe what
 already runs on the board; everything else is design to be built and may
 change as it is implemented.
 
+The HSM is one of the two uses planned for the SoC; the other is a
+microcontroller for teaching. [`ROADMAP.md`](ROADMAP.md) covers both and the
+order of work.
+
 ## 1. Purpose
 
 The crypto-core will serve as a proof of concept for a small hardware security
