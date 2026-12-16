@@ -28,7 +28,9 @@ export JTAG_DEVICE="${JTAG_DEVICE:-2}"
 
 # Name of cable $JTAG_CABLE, empty if jtagconfig does not list it.
 jtag_cable_name() {
-    jtagconfig 2>/dev/null | sed -n "s/^$JTAG_CABLE) //p"
+    # Never fails: env.sh is sourced by scripts under set -e -o pipefail, and
+    # a build must not depend on a board being connected.
+    { jtagconfig 2>/dev/null || true; } | sed -n "s/^$JTAG_CABLE) //p"
 }
 
 # The default JTAG clock (24 MHz) can corrupt scans on marginal cables and
