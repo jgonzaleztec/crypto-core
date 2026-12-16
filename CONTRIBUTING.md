@@ -56,6 +56,8 @@ Common scopes: `aes` (accelerator RTL/model), `isa` (`xcry.*` instructions), `so
 
 Make each commit build and pass the tests on its own. Don't commit generated files: `build/`, ELFs, simulator output and logs are ignored for that reason.
 
+Never commit an absolute path (`/home/...`, `C:\...`, a fixed install directory). Scripts locate the repo relative to themselves, project files use paths relative to the project, and external tools come from environment variables or the `PATH`. Everything must work from any clone, on any machine.
+
 Older history is in Spanish. Everything new (commits, PRs, code comments, docs) is written in English. The original firmware sources in `fw/tests/`, `fw/benchmarks/`, `fw/bootloader/` and `fw/isa-pk/` keep their Spanish comments and UART strings; don't translate them, because the benchmarks must stay unchanged so their cycle counts remain comparable with the thesis.
 
 ## Pull requests

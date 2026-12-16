@@ -10,8 +10,9 @@ A RISC-V SoC with cryptographic acceleration (Instituto Tecnológico de Costa Ri
 |---|---|
 | `hw/aes128/` | AES-128 accelerator: `rtl/` (canonical SystemVerilog), `tb/` (iverilog testbenches), `model/` (Python reference + unittest) |
 | `fw/` | All firmware. `common/` (startup.S, linker scripts), `tests/`, `benchmarks/`, `bootloader/`, `ci/` (functional CI tests, `<test>.c` + `<test>.sh`), `isa-pk/` (printf tests on the proxy kernel, plus `pk/` with the patched `pk.c` and the `pk_custom` binary) |
-| `chipyard/` (submodule, fork branch `crypto-core`) | Upstream Chipyard + one commit: `CryptoSoCConfig`, `AES128Accelerator.scala` (TL/AXI4 wrappers around the SV BlackBox), `CanHavePeripheryAES128` in `DigitalTop.scala`, and a copy of the RTL in `generators/chipyard/src/main/resources/vsrc/` |
+| `chipyard/` (submodule, fork branch `crypto-core`) | Upstream Chipyard + a few commits: `CryptoSoCConfig` and `CryptoSoCFPGAConfig` (128 KB L2, for the FPGA), `AES128Accelerator.scala` (TL/AXI4 wrappers around the SV BlackBox), `CanHavePeripheryAES128` in `DigitalTop.scala`, and a copy of the RTL in `generators/chipyard/src/main/resources/vsrc/` |
 | `chipyard/generators/rocket-chip` (nested submodule, fork branch `crypto`) | Upstream rocket-chip + one commit: 12 `xcry.*` instructions in `ALU.scala` and `IDecode.scala` |
+| `fpga/de10-standard/` | Quartus port to the DE10-Standard (Cyclone V 5CSXFC6, 35 MHz): the SoC at the top level (`CryptoSoCFPGAConfig`, ChipTop unchanged + board RTL; the Rocket drives the AES), and `aes-niosv/`, a standalone accelerator test driven by a Nios V/m. Each has its own README and scripts; `scripts/env.sh` is shared |
 | `docs/` | `GUIDE.md` (install/usage/files), `ARCHITECTURE.md` (memory map, registers, FSM, ISA), `address_map.txt`, thesis PDF |
 
 `scripts/show-changes.sh` prints what each fork changes vs upstream.
@@ -32,6 +33,8 @@ FAST=1 scripts/run-fw.sh fw/tests/aes_accelerator_test.c   # compile + run one p
 scripts/run-tests.sh [prog.c ...] # fw/tests/aes_*.c + fw/benchmarks/*.c in parallel; table in build/fw/summary.txt
 scripts/check-rtl-sync.sh [--fix] # hw/aes128/rtl vs chipyard vsrc copy
 scripts/run-sim-tests.sh [test ...]  # CI tests fw/ci/*.sh one by one + summary (needs make -C fw ci)
+fpga/de10-standard/scripts/{gen-rtl,build-sw,build-hw,program}.sh  # SoC on the DE10-Standard (see its README)
+fpga/de10-standard/tb/run.sh      # Icarus testbenches of the board RTL (axi4_ram, uart_jtag_bridge)
 scripts/pack-sim.sh [dir]         # simulator + conda libs (RPATH=$ORIGIN/lib) + fw/ci ELFs, for the CI sim job
 ```
 
@@ -50,6 +53,7 @@ Reference results (verified): AXI4 accelerator CY/CYM V1 119/354, V2 110/371, V3
 
 ## Editing
 
+- **No absolute paths, ever,** in anything tracked: scripts, Makefiles, Quartus/Platform Designer files, docs, code. Repo paths are relative to the script (`HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"`, then `$HERE/..`) or to the project file (`../gen/...` in a `.qsf`). External tools come from environment variables or the `PATH` (`ALTERA_ROOT`/`QSYS_ROOTDIR`, conda via `scripts/lib.sh`), never from a hard-coded install location. Generated files may contain absolute paths, which is one more reason not to commit them.
 - **Hardware (Chisel):** a change in `chipyard/` or its rocket-chip is a commit in that fork (branch `crypto-core` / `crypto`, then push). Afterwards, update the submodule pointer here, and for rocket-chip also in chipyard.
 - **AES RTL:** edit `hw/aes128/rtl/`, then `scripts/check-rtl-sync.sh --fix` and commit the copy in the chipyard fork. The two copies must be byte-identical.
 - FSM logic is duplicated in `AES128TL` and `AES128AXI4`, so keep both in sync. `WithAES128(useAXI4, useBlackBox)` selects the bus.
@@ -64,6 +68,7 @@ Reference results (verified): AXI4 accelerator CY/CYM V1 119/354, V2 110/371, V3
 - UART boot: `python3 fw/bootloader/send_payload.py payload.elf | <sim> ... bootloader.elf`. The script takes an ELF, objcopies it itself, and writes to stdout; the simulated UART reads stdin. Payloads link with `fw/common/payload.ld` (`0x80010000`).
 - **Chipyard install quirks** (handled by `setup-chipyard.sh`; don't call `build-setup.sh` directly): conda-lock needs Python 3.11; the glibc-mismatch lockfile regeneration is skipped; use minimal submodule init, because `--full` dies on gemmini's dead `ibm/rocc-software` submodule; skip `software/spec2026` (SSH-only URL, breaks CI).
 - **Interrupted sim builds** can leave `chipyard/.classpath_cache/chipyard.jar` as an empty 22-byte zip ("Could not find chipyard.Generator"). `build-sim.sh` deletes it and builds firrtl with `-j1` first.
-- Scripts find conda via `scripts/lib.sh` (`load_conda`), even when it isn't on PATH. Peak RAM for the sim build is ~5.4 GB; under WSL, raise memory and swap in `.wslconfig`.
+- Scripts find conda via `scripts/lib.sh` (`load_conda`): `CONDA_ROOT` (install directory), else `conda` on PATH, else `CONDA_EXE`. Without `conda init`, set `CONDA_ROOT` in the shell profile; CI sets it in `soc.yml`. Peak RAM for the sim build is ~5.4 GB; under WSL, raise memory and swap in `.wslconfig`.
+- **FPGA (`fpga/de10-standard/`):** Quartus infers block RAM for `axi4_ram` only with the byte enables unrolled (a `for` loop silently gives flip-flops), and `--update_mif` ignores `$readmemh`, so synthesis initializes it from a `.mif` (`ram_init_file`). The firmware must set the UART divisor for 35 MHz. `gen-rtl.sh` and `build-sw.sh` set `PYTHONNOUSERSITE=1`, because Python packages in `~/.local` break Chipyard's conda environment.
 - `chipyard/` shows `m generators/gemmini` (partially initialized, unused); ignore it.
 - Old development branches are archived as tags `archive/*` (the branches were deleted); they use the old layout (`riscv-aes-mmio/`, `rocket-crypto-core/`). `archive/riscv-aes-mmio` has 2 commits not in `main`. All three repos delete PR head branches on merge, and the forks' default branches are `crypto-core` (chipyard) and `crypto` (rocket-chip).

@@ -23,6 +23,7 @@ crypto-core/
 │   └── isa-pk/           Instruction tests using printf on the proxy kernel (pk/)
 ├── chipyard/             Submodule: Chipyard fork (branch crypto-core)
 │   └── generators/rocket-chip/   Submodule: rocket-chip fork (branch crypto)
+├── fpga/de10-standard/   FPGA port of the SoC; aes-niosv/ is a standalone accelerator test
 ├── docs/                 GUIDE.md (technical guide), ARCHITECTURE.md, address_map.txt, tfg_final.pdf
 └── scripts/              Setup, simulation, testing and utilities
 ```
@@ -36,7 +37,7 @@ crypto-core/
 | `xcry.*` instructions (`ALU.scala`, `IDecode.scala`) | [jgonzaleztec/rocket-chip](https://github.com/jgonzaleztec/rocket-chip/tree/crypto), branch `crypto` | Carlos Rodríguez |
 | Firmware, benchmarks, bootloader | `fw/` | Carlos Rodríguez |
 
-Each fork carries **a single commit** on top of upstream. `scripts/show-changes.sh` lists exactly which files each one modifies; `-p` prints the full diff.
+Each fork carries a few commits on top of upstream. `scripts/show-changes.sh` lists exactly which files each one modifies; `-p` prints the full diff.
 
 ## Quick start: standalone AES accelerator
 
@@ -50,7 +51,7 @@ scripts/test-aes-standalone.sh     # 35 Python tests + 7 RTL testbenches
 
 ## Full SoC on Chipyard
 
-Requires Ubuntu 22.04/24.04 (or WSL2), [Miniforge](https://github.com/conda-forge/miniforge), about 40 GB of disk and at least 6 GB of RAM plus swap.
+Requires Ubuntu 22.04/24.04 (or WSL2), [Miniforge](https://github.com/conda-forge/miniforge), about 40 GB of disk and at least 6 GB of RAM plus swap. If you didn't run `conda init`, set `CONDA_ROOT` to the Miniforge install directory.
 
 ```bash
 git clone https://github.com/jgonzaleztec/crypto-core.git
@@ -66,6 +67,15 @@ scripts/run-tests.sh               # tests + benchmarks in parallel; table in bu
 To only build the firmware: `source chipyard/env.sh && make -C fw` (ELFs go to `build/fw/normal/`).
 
 [`docs/GUIDE.md`](docs/GUIDE.md) covers UART loading with the bootloader, adding peripherals, and every file in detail. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) has the memory and register maps.
+
+## FPGA: DE10-Standard
+
+[`fpga/de10-standard/`](fpga/de10-standard/) runs the design on a Terasic DE10-Standard (Cyclone V SX `5CSXFC6D6F31C6`) at 35 MHz, with Quartus Prime Lite:
+
+- The SoC, in [`fpga/de10-standard/`](fpga/de10-standard/): `CryptoSoCFPGAConfig`, which is `CryptoSoCConfig` with a 128 KB L2 instead of 512 KB, on 88% of the ALMs and 73% of the block RAM. Chipyard's `ChipTop` is used unchanged, so the Rocket drives the AES at `0x10040000` exactly as in simulation; on-chip RAM, a PLL and a UART-to-JTAG bridge replace the simulation harness.
+- In [`aes-niosv/`](fpga/de10-standard/aes-niosv/), a quick test of the accelerator alone, driven by a Nios V/m from Platform Designer (13% of the device, Quartus only).
+
+Both pass the FIPS-197 vectors and 1000 random vectors on the board. The AES key schedule limits Fmax to ~37-38 MHz ([#13](https://github.com/jgonzaleztec/crypto-core/issues/13)).
 
 ## Results
 

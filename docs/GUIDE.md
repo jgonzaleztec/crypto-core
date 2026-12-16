@@ -20,7 +20,7 @@ Chipyard is included as a git submodule (`chipyard/`, branch `crypto-core` of
 change this project needs, and its `generators/rocket-chip` submodule points to
 [jgonzaleztec/rocket-chip](https://github.com/jgonzaleztec/rocket-chip) (branch `crypto`, custom ISA). Nothing has to be copied by hand.
 
-**Prerequisites:** Ubuntu 22.04/24.04 (or WSL2), `git`, `conda` ([Miniforge](https://github.com/conda-forge/miniforge)), ~40 GB of disk and ≥ 6 GB of RAM (plus swap; the peak observed while building the simulator is 5.4 GB).
+**Prerequisites:** Ubuntu 22.04/24.04 (or WSL2), `git`, `conda` ([Miniforge](https://github.com/conda-forge/miniforge)), ~40 GB of disk and ≥ 6 GB of RAM (plus swap; the peak observed while building the simulator is 5.4 GB). The scripts find conda through `CONDA_ROOT` (the Miniforge install directory), `conda` on the `PATH`, or `CONDA_EXE`; without `conda init`, add `export CONDA_ROOT=<miniforge prefix>` to your shell profile.
 
 ### Step 1 — Clone and install Chipyard
 
@@ -60,6 +60,7 @@ The generated memory map and device tree are in `chipyard/sims/verilator/generat
 | File | Description |
 |---|---|
 | `chipyard/generators/chipyard/src/main/scala/config/CryptoSoCConfig.scala` | Top-level SoC configuration class. Selects the Rocket Core variant, enables the AES peripheral via `WithAES128`, and sets the default MMIO port. |
+| `CryptoSoCFPGAConfig` (same file) | `CryptoSoCConfig` with a 128 KB L2 instead of the default 512 KB, so it fits the DE10-Standard's block RAM. Used by `fpga/de10-standard/` (see its README for the board flow). |
 | `chipyard/generators/chipyard/src/main/scala/config/AES128Accelerator.scala` | Full Chisel definition of the AES-128 peripheral. Contains the AXI4 wrapper (`AES128AXI4`), the TileLink wrapper (`AES128TL`), the `CanHavePeripheryAES128` trait for SoC integration, and the `WithAES128` config fragment. |
 
 ### Hardware sources (SystemVerilog)
