@@ -92,7 +92,7 @@ These files were modified during CE-1114 (previous semester) to add 12 custom cr
 | File | Description |
 |---|---|
 | `fw/common/startup.S` | Bare-metal entry point. Initializes the stack pointer, calls `main`, waits for the UART TX buffer to drain, then signals the result to Verilator via the `tohost` mechanism. |
-| `fw/bootloader/bootloader.c` | UART bootloader. Receives a binary payload over UART and jumps to it at `0x80010000`. See [How to run tests](#how-to-run-tests). |
+| `fw/bootloader/bootloader.c` | UART bootloader for simulation. Receives a binary payload over UART and jumps to it at `0x80010000`. See [How to run tests](#how-to-run-tests). The board has its own loader, with CRC-checked frames: `fpga/de10-standard/sw/loader/` (see that README). |
 | `fw/common/bootloader.ld` | Linker script for the bootloader. Places code at `0x80000000` (boot address). |
 | `fw/common/payload.ld` | Linker script for UART-loaded payloads. Places code at `0x80010000`. |
 | `fw/bootloader/send_payload.py` | Takes a payload ELF, converts it to a raw binary with `objcopy`, and writes the bootloader protocol (sync, size, bytes) to stdout, to be piped into the simulator. |
