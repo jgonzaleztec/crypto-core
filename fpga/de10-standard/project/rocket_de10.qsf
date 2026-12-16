@@ -12,6 +12,7 @@ set_global_assignment -name VERILOG_MACRO "SYNTHESIS=1"
 # --- Board top and AXI4 subordinates ---
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/top_rocket.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/axi4_ram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/scratchpad_mem.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/axi4_err.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/uart_jtag_bridge.sv
 set_global_assignment -name VERILOG_FILE ../rtl/EICG_wrapper.v

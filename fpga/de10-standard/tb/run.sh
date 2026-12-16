@@ -18,4 +18,5 @@ run() {
 }
 run tb_axi4_ram          "$RTL/axi4_ram.sv"
 run tb_uart_jtag_bridge  "$RTL/uart_jtag_bridge.sv"
+run tb_scratchpad_mem    "$RTL/scratchpad_mem.sv"
 exit $fail

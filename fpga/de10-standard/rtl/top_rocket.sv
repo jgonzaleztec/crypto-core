@@ -3,8 +3,11 @@
 //
 // ChipTop is the Chipyard-generated SoC, unchanged. The board side provides:
 //   - aux_sys: PLL (CLOCK_50 -> 35 MHz) and a JTAG UART
-//   - axi4_ram:  64 KB on-chip main memory at 0x8000_0000 (axi4_mem port),
-//                preloaded with the firmware (rocket_ram.mif)
+//   - main memory at 0x8000_0000, preloaded with the firmware (rocket_ram.mif):
+//       HAS_MEM_PORT defined (gen/files.qsf, from gen-rtl.sh): axi4_ram, 64 KB
+//                    on the axi4_mem port;
+//       otherwise:   the SoC's own scratchpad, whose SRAM macro gen-rtl.sh
+//                    replaces with rtl/scratchpad_mem.sv to preload it.
 //   - axi4_err:  DECERR for the unused axi4_mmio port (0x6000_0000)
 //   - uart_jtag_bridge: SoC UART <-> JTAG UART (read with juart-terminal)
 //   - custom_boot = 1: on reset the SoC writes 0x8000_0000 to its boot address
@@ -61,6 +64,7 @@ module top_rocket (
     wire mem_clk, mmio_clk;
     wire soc_txd, soc_rxd;
 
+`ifdef HAS_MEM_PORT
     // axi4_mem
     wire        m_aw_ready, m_aw_valid; wire [3:0] m_aw_id; wire [31:0] m_aw_addr;
     wire [7:0]  m_aw_len;  wire [2:0] m_aw_size; wire [1:0] m_aw_burst;
@@ -69,6 +73,7 @@ module top_rocket (
     wire        m_ar_ready, m_ar_valid; wire [3:0] m_ar_id; wire [31:0] m_ar_addr;
     wire [7:0]  m_ar_len;  wire [2:0] m_ar_size; wire [1:0] m_ar_burst;
     wire        m_r_ready, m_r_valid, m_r_last; wire [3:0] m_r_id; wire [63:0] m_r_data; wire [1:0] m_r_resp;
+`endif
     // axi4_mmio
     wire        p_aw_ready, p_aw_valid; wire [3:0] p_aw_id;
     wire        p_w_ready, p_w_valid, p_w_last;
@@ -94,6 +99,7 @@ module top_rocket (
         .serial_tl_0_out_bits_phit(),
         .serial_tl_0_clock_in     (1'b0),
         // main memory
+`ifdef HAS_MEM_PORT
         .axi4_mem_0_clock               (mem_clk),
         .axi4_mem_0_bits_aw_ready       (m_aw_ready),
         .axi4_mem_0_bits_aw_valid       (m_aw_valid),
@@ -132,6 +138,7 @@ module top_rocket (
         .axi4_mem_0_bits_r_bits_data    (m_r_data),
         .axi4_mem_0_bits_r_bits_resp    (m_r_resp),
         .axi4_mem_0_bits_r_bits_last    (m_r_last),
+`endif
         // external MMIO: nothing attached
         .axi4_mmio_0_clock              (mmio_clk),
         .axi4_mmio_0_bits_aw_ready      (p_aw_ready),
@@ -173,6 +180,7 @@ module top_rocket (
         .axi4_mmio_0_bits_r_bits_last   (p_r_last)
     );
 
+`ifdef HAS_MEM_PORT
     axi4_ram #(.ADDR_BITS(16), .INIT_FILE("rocket_ram.hex"), .INIT_MIF("rocket_ram.mif")) u_ram (
         .clk (mem_clk), .rst (rst),
         .aw_valid (m_aw_valid), .aw_ready (m_aw_ready), .aw_id (m_aw_id),
@@ -185,6 +193,7 @@ module top_rocket (
         .r_valid (m_r_valid), .r_ready (m_r_ready), .r_id (m_r_id),
         .r_data (m_r_data), .r_resp (m_r_resp), .r_last (m_r_last)
     );
+`endif
 
     axi4_err u_mmio (
         .clk (mmio_clk), .rst (rst),
