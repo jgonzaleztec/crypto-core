@@ -13,7 +13,7 @@ A RISC-V SoC with cryptographic acceleration (Instituto Tecnológico de Costa Ri
 | `chipyard/` (submodule, fork branch `crypto-core`) | Upstream Chipyard + a few commits: `CryptoSoCConfig` and `CryptoSoCFPGAConfig` (128 KB L2, for the FPGA), `AES128Accelerator.scala` (TL/AXI4 wrappers around the SV BlackBox), `CanHavePeripheryAES128` in `DigitalTop.scala`, and a copy of the RTL in `generators/chipyard/src/main/resources/vsrc/` |
 | `chipyard/generators/rocket-chip` (nested submodule, fork branch `crypto`) | Upstream rocket-chip + one commit: 12 `xcry.*` instructions in `ALU.scala` and `IDecode.scala` |
 | `fpga/de10-standard/` | Quartus port to the DE10-Standard (Cyclone V 5CSXFC6, 35 MHz): the SoC at the top level (`CryptoSoCFPGAConfig`, ChipTop unchanged + board RTL; the Rocket drives the AES), and `aes-niosv/`, a standalone accelerator test driven by a Nios V/m. Each has its own README and scripts; `scripts/env.sh` is shared |
-| `docs/` | `GUIDE.md` (install/usage/files), `ARCHITECTURE.md` (memory map, registers, FSM, ISA), `address_map.txt`, thesis PDF |
+| `docs/` | `GUIDE.md` (install/usage/files), `ARCHITECTURE.md` (memory map, registers, FSM, ISA), `HSM_POC.md` (proposal: HSM proof of concept, boot chain, work packages), `address_map.txt`, thesis PDF |
 
 `scripts/show-changes.sh` prints what each fork changes vs upstream.
 
