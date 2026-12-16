@@ -116,8 +116,15 @@ Programs for the loader:
 - Build with `scripts/build-payload.sh prog.c [more.c ...]`. It links with
   `sw/payload/payload.ld` and `sw/payload/crt0.S`, which sets the stack,
   clears `.bss`, calls `main()` and returns to the loader. `OPT=-O0` selects
-  the optimization (the `fw/benchmarks` use `-O0`, as in `fw/Makefile`), and
-  `MARCH`/`MABI` the ISA (default `rv64gc`/`lp64d`).
+  the optimization (the `fw/benchmarks` use `-O0`, as in `fw/Makefile`).
+- The ISA follows the SoC: `gen-rtl.sh` copies Chipyard's device tree to
+  `gen/soc.dts`, and `build-payload.sh` compiles for `rv64gc`/`lp64d` if its
+  `riscv,isa` has F and D, otherwise (or without `gen/`) for
+  `rv64imac`/`lp64`. `crt0.S` turns the FPU on only in programs compiled with
+  F/D (`__riscv_flen`), so removing the FPU from the SoC needs no software
+  change. `MARCH`/`MABI` override the choice. Chipyard's toolchain has
+  `libgcc` only for `lp64d`: without an FPU, programs cannot use
+  `float`/`double`.
 - The loader leaves the UART at 115200 baud for 35 MHz, so programs from
   `fw/tests` and `fw/benchmarks`, written for simulation, print correctly
   without changes.
