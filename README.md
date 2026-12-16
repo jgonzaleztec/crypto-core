@@ -24,7 +24,7 @@ crypto-core/
 ├── chipyard/             Submodule: Chipyard fork (branch crypto-core)
 │   └── generators/rocket-chip/   Submodule: rocket-chip fork (branch crypto)
 ├── fpga/de10-standard/   FPGA port of the SoC; aes-niosv/ is a standalone accelerator test
-├── docs/                 GUIDE.md (technical guide), ARCHITECTURE.md, HSM_POC.md (HSM proposal), address_map.txt, tfg_final.pdf
+├── docs/                 GUIDE.md (technical guide), ARCHITECTURE.md, HSM_POC.md (HSM proposal), ROADMAP.md, address_map.txt, tfg_final.pdf
 └── scripts/              Setup, simulation, testing and utilities
 ```
 
@@ -66,7 +66,7 @@ scripts/run-tests.sh               # tests + benchmarks in parallel; table in bu
 
 To only build the firmware: `source chipyard/env.sh && make -C fw` (ELFs go to `build/fw/normal/`).
 
-[`docs/GUIDE.md`](docs/GUIDE.md) covers UART loading with the bootloader, adding peripherals, and every file in detail. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) has the memory and register maps. [`docs/HSM_POC.md`](docs/HSM_POC.md) proposes the next step: the crypto-core as the root of trust of a second CPU (secure boot, emulated flash, target provisioning).
+[`docs/GUIDE.md`](docs/GUIDE.md) covers UART loading with the bootloader, adding peripherals, and every file in detail. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) has the memory and register maps. [`docs/ROADMAP.md`](docs/ROADMAP.md) describes where the project is going: the SoC as a microcontroller for teaching and as an HSM, with features selected by profiles. [`docs/HSM_POC.md`](docs/HSM_POC.md) proposes the HSM: the crypto-core as the root of trust of a second CPU (secure boot, emulated flash, target provisioning).
 
 ## FPGA: DE10-Standard
 
