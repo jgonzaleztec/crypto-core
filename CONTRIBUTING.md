@@ -16,6 +16,10 @@ A change to a fork takes two pull requests. First open one in the fork against i
 
 `hw/aes128/rtl/` is the canonical AES RTL. The Chipyard fork keeps a copy in `generators/chipyard/src/main/resources/vsrc/`, which is the one the simulator uses. After editing the RTL, run `scripts/check-rtl-sync.sh --fix`, commit the copy in the fork, and update the submodule. The `RTL copy in Chipyard matches hw/aes128/rtl` CI check fails until the two match.
 
+## License of contributions
+
+By opening a pull request you agree that your contribution is released under the repository's license: Apache 2.0 here (see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)), and the fork's own license in the Chipyard and rocket-chip forks. Code copied from another project keeps its license: say where it comes from in the pull request and add it to `NOTICE`.
+
 ## Branches
 
 `main` is protected: it changes only through pull requests, it cannot be force-pushed or deleted, and the CI checks must pass before merging. By convention, only the repository owner merges into it.

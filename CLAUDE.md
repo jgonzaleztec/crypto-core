@@ -60,6 +60,7 @@ Reference results (verified): AXI4 accelerator CY/CYM V1 119/354, V2 110/371, V3
 - FSM logic is duplicated in `AES128TL` and `AES128AXI4`, so keep both in sync. `WithAES128(useAXI4, useBlackBox)` selects the bus.
 - Device-tree binding uses `ResourceAddress(Seq(AddressSet(..)), ResourcePermissions(..))`. The one-argument `ResourceAddress(x)` takes an `Int` hart id.
 - **Firmware:** new bare-metal programs go in `fw/tests/` (picked up by the Makefile automatically). Don't refactor `fw/benchmarks/` (v1/v2/v3 duplication, inline UART helpers): at `-O0`, code changes can shift the measured cycles that match the thesis.
+- **License:** Apache 2.0, copyright Instituto Tecnológico de Costa Rica (`LICENSE`, `NOTICE`). Third-party code keeps its license: add it next to the code and list it in `NOTICE` (as `fw/isa-pk/pk/`). Don't copy GPL code. `docs/tfg_final.pdf` is excluded.
 
 ## Gotchas
 
