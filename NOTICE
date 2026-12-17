@@ -1,0 +1,37 @@
+crypto-core
+Copyright 2026 Instituto Tecnológico de Costa Rica
+
+Developed at the Escuela de Ingeniería en Computadores, Instituto
+Tecnológico de Costa Rica (TEC), which holds the economic rights. The
+authors keep their moral rights, and redistributions must credit them:
+
+  Carlos Rodríguez   SoC integration, xcry.* instructions, firmware
+                     (final graduation project, docs/tfg_final.pdf)
+  Emilio Alfaro      AES-128 accelerator (hw/aes128/)
+  Jeferson González  FPGA port (fpga/), UART loader, project direction
+
+Licensed under the Apache License, Version 2.0 (see LICENSE), except for
+the parts listed below.
+
+Third-party components in this repository:
+
+  fw/isa-pk/pk/pk.c, fw/isa-pk/pk/pk_custom
+    From riscv-pk (https://github.com/riscv-software-src/riscv-pk):
+    pk.c unmodified, pk_custom a build of it. Copyright (c) 2013, The Regents of the University of
+    California. BSD 3-Clause License, see fw/isa-pk/pk/LICENSE.
+
+Not covered by this license:
+
+  chipyard/ (submodule)
+    The crypto-core forks of Chipyard and rocket-chip keep their own
+    licenses (BSD 3-Clause, The Regents of the University of California;
+    Apache 2.0, SiFive), included in each repository. The crypto-core
+    changes in them are released under those same licenses.
+
+  docs/tfg_final.pdf
+    Final graduation project report by Carlos Rodríguez. All rights
+    reserved by its author and the Instituto Tecnológico de Costa Rica.
+
+Hardware built from this repository (generated RTL, FPGA bitstreams)
+contains code from Chipyard and rocket-chip: distribute it with their
+license notices as well as this one.

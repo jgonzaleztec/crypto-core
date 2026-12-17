@@ -36,6 +36,7 @@ crypto-core/
 | SoC integration: `CryptoSoCConfig`, TL/AXI4 Chisel wrapper, `DigitalTop` line | [jgonzaleztec/chipyard](https://github.com/jgonzaleztec/chipyard/tree/crypto-core), branch `crypto-core` | Carlos Rodríguez |
 | `xcry.*` instructions (`ALU.scala`, `IDecode.scala`) | [jgonzaleztec/rocket-chip](https://github.com/jgonzaleztec/rocket-chip/tree/crypto), branch `crypto` | Carlos Rodríguez |
 | Firmware, benchmarks, bootloader | `fw/` | Carlos Rodríguez |
+| FPGA port (DE10-Standard), UART loader | `fpga/` | Jeferson González |
 
 Each fork carries a few commits on top of upstream. `scripts/show-changes.sh` lists exactly which files each one modifies; `-p` prints the full diff.
 
@@ -126,6 +127,18 @@ The CI tests in `fw/ci/` are functional: AES ciphertexts from the accelerator an
 ## Contributing
 
 Branches, commit conventions, pull requests and reviews are described in [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## License
+
+crypto-core is released under the [Apache License 2.0](LICENSE): anyone may use, modify and redistribute it, also commercially, as long as they keep the license and the [`NOTICE`](NOTICE) file, which credits the authors, and mark the files they change. The Instituto Tecnológico de Costa Rica holds the economic rights; the authors keep their moral rights.
+
+Exceptions, listed in `NOTICE`:
+
+- `fw/isa-pk/pk/` comes from riscv-pk and keeps its BSD 3-Clause license.
+- The Chipyard and rocket-chip forks (`chipyard/` submodule) keep their own BSD 3-Clause and Apache 2.0 licenses.
+- `docs/tfg_final.pdf`, the graduation project report, is not covered: all rights reserved.
+
+Generated RTL and FPGA bitstreams also contain Chipyard and rocket-chip code; distribute them with those licenses too.
 
 ## Archived work
 
